@@ -1,0 +1,42 @@
+{
+  "source": "explicit-mods.json",
+  "patch": "3.30.0.4",
+  "mods": [
+    {
+      "id": "explicit.stat_2436559047",
+      "text": "Area contains a Mirage"
+    },
+    {
+      "id": "explicit.stat_2896557935",
+      "text": "Area contains an Evocator of K'Tash"
+    },
+    {
+      "id": "explicit.stat_1290924623",
+      "text": "Area contains an Evocator of Ghorr"
+    },
+    {
+      "id": "explicit.stat_260515856",
+      "text": "Area contains an Evocator of Beidat"
+    },
+    {
+      "id": "explicit.stat_2788592463",
+      "text": "Area contains a buried Apex Sentinel"
+    },
+    {
+      "id": "explicit.stat_2712450522",
+      "text": "Area contains a buried Stalker Sentinel"
+    },
+    {
+      "id": "explicit.stat_70969043",
+      "text": "Area contains a buried Pandemonium Sentinel"
+    },
+    {
+      "id": "explicit.stat_2398157267",
+      "text": "Area contains a Mirror of Delirium"
+    },
+    {
+      "id": "explicit.stat_1975119765",
+      "text": "Area contains the Viridian Wildwood"
+    }
+  ]
+}

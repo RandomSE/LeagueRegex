@@ -1,0 +1,376 @@
+{
+  "source": "https://data.poe.re",
+  "patch": "3.30.0.4",
+  "mods": [
+    {
+      "id": "explicit.stat_3097694855",
+      "text": "#% chance for Rare Monsters to Fracture on death",
+      "scary": 1001
+    },
+    {
+      "id": "explicit.stat_2488361432",
+      "text": "#% increased Monster Cast Speed",
+      "scary": 1001
+    },
+    {
+      "id": "explicit.stat_839186746",
+      "text": "+#% Monster Physical Damage Reduction",
+      "scary": 1001
+    },
+    {
+      "id": "explicit.stat_57326096",
+      "text": "+#% to Monster Critical Strike Multiplier",
+      "scary": 1001
+    },
+    {
+      "id": "explicit.stat_2919181457",
+      "text": "All Monster Damage can Ignite, Freeze and Shock",
+      "scary": 1001
+    },
+    {
+      "id": "explicit.stat_25225034",
+      "text": "Area contains Drowning Orbs",
+      "scary": 1001
+    },
+    {
+      "id": "explicit.stat_2577650864",
+      "text": "Area contains Labyrinth Hazards",
+      "scary": 1001
+    },
+    {
+      "id": "explicit.stat_2796704737",
+      "text": "Area contains patches of moving Marked Ground, inflicting random Marks",
+      "scary": 1001
+    },
+    {
+      "id": "explicit.stat_2073168229",
+      "text": "Area contains Runes of the Searing Exarch",
+      "scary": 1001
+    },
+    {
+      "id": "explicit.stat_1943574423",
+      "text": "Area contains Unstable Tentacle Fiends",
+      "scary": 1001
+    },
+    {
+      "id": "explicit.stat_2156372077",
+      "text": "Auras from Player Skills which affect Allies also affect Enemies",
+      "scary": 1001
+    },
+    {
+      "id": "explicit.stat_1200027417",
+      "text": "Debuffs on Monsters expire #% faster",
+      "scary": 1001
+    },
+    {
+      "id": "explicit.stat_4150353141",
+      "text": "Map Boss is accompanied by a Synthesis Boss",
+      "scary": 1001
+    },
+    {
+      "id": "explicit.stat_1898978455",
+      "text": "Monster Damage Penetrates #% Elemental Resistances",
+      "scary": 1001
+    },
+    {
+      "id": "explicit.stat_1041951480",
+      "text": "Monsters cannot be Stunned",
+      "scary": 1001
+    },
+    {
+      "id": "explicit.stat_1309819744",
+      "text": "Monsters fire # additional Projectiles",
+      "scary": 1001
+    },
+    {
+      "id": "explicit.stat_1840747977",
+      "text": "Monsters gain #% of their Physical Damage as Extra Chaos Damage",
+      "scary": 1001
+    },
+    {
+      "id": "explicit.stat_4062840317",
+      "text": "Monsters gain #% of their Physical Damage as Extra Damage of a random Element",
+      "scary": 1001
+    },
+    {
+      "id": "explicit.stat_4067268731",
+      "text": "Monsters have +# to Maximum Endurance Charges",
+      "scary": 1001
+    },
+    {
+      "id": "explicit.stat_3900284865",
+      "text": "Monsters have +# to Maximum Frenzy Charges",
+      "scary": 1001
+    },
+    {
+      "id": "explicit.stat_1103106414",
+      "text": "Monsters have +# to Maximum Power Charges",
+      "scary": 1001
+    },
+    {
+      "id": "explicit.stat_881836292",
+      "text": "Monsters have +#% Chance to Block Attack Damage",
+      "scary": 1001
+    },
+    {
+      "id": "explicit.stat_1751584857",
+      "text": "Monsters inflict # Grasping Vine on Hit",
+      "scary": 1001
+    },
+    {
+      "id": "explicit.stat_3350803563",
+      "text": "Monsters Poison on Hit",
+      "scary": 1001
+    },
+    {
+      "id": "explicit.stat_3183973644",
+      "text": "Monsters' skills Chain # additional times",
+      "scary": 1001
+    },
+    {
+      "id": "explicit.stat_3052102815",
+      "text": "Players are assaulted by Bloodstained Sawblades",
+      "scary": 1001
+    },
+    {
+      "id": "explicit.stat_1366534040",
+      "text": "Players are Cursed with Vulnerability",
+      "scary": 1001
+    },
+    {
+      "id": "explicit.stat_4102870672",
+      "text": "Players have #% chance to be targeted by a Meteor when they use a Flask",
+      "scary": 1001
+    },
+    {
+      "id": "explicit.stat_2946888410",
+      "text": "Players have #% increased Maximum total Life, Mana and Energy Shield Recovery per second from Leech",
+      "scary": 1001
+    },
+    {
+      "id": "explicit.stat_2312028586",
+      "text": "Players have #% less Area of Effect",
+      "scary": 1001
+    },
+    {
+      "id": "explicit.stat_943960754",
+      "text": "Players have #% more Defences",
+      "scary": 1001
+    },
+    {
+      "id": "explicit.stat_1207482628",
+      "text": "Players have #% more effect of Flasks applied to them",
+      "scary": 1001
+    },
+    {
+      "id": "explicit.stat_3376488707",
+      "text": "Players have #% to all maximum Resistances",
+      "scary": 1001
+    },
+    {
+      "id": "explicit.stat_2550456553",
+      "text": "Rare Monsters each have # additional Modifier",
+      "scary": 1001
+    },
+    {
+      "id": "explicit.stat_1706239920",
+      "text": "Rare Monsters have #% chance to have a Volatile Core",
+      "scary": 1001
+    },
+    {
+      "id": "explicit.stat_3278889477",
+      "text": "Rare Monsters have Physical Thorns reflecting # Physical Damage",
+      "scary": 1001
+    },
+    {
+      "id": "explicit.stat_2931889194",
+      "text": "Rare monsters in area are Shaper-Touched",
+      "scary": 1001
+    },
+    {
+      "id": "explicit.stat_1593763475",
+      "text": "Rare monsters in area Temporarily Revive on death",
+      "scary": 1001
+    },
+    {
+      "id": "explicit.stat_1594156261",
+      "text": "The Maven interferes with Players",
+      "scary": 1001
+    },
+    {
+      "id": "explicit.stat_872972810",
+      "text": "Unique Monsters have a random Shrine Buff",
+      "scary": 1001
+    },
+    {
+      "id": "explicit.stat_2450628570",
+      "text": "Players have #% increased effect of Non-Curse Auras from Skills",
+      "scary": 990
+    },
+    {
+      "id": "explicit.stat_1910157106",
+      "text": "Players cannot Regenerate Life, Mana or Energy Shield",
+      "scary": 700
+    },
+    {
+      "id": "explicit.stat_4181072906",
+      "text": "Players have #% less Recovery Rate of Life and Energy Shield",
+      "scary": 650
+    },
+    {
+      "id": "explicit.stat_1140978125",
+      "text": "Monsters cannot be Leeched from",
+      "scary": 600
+    },
+    {
+      "id": "explicit.stat_2753083623",
+      "text": "Monsters have #% increased Critical Strike Chance",
+      "scary": 500
+    },
+    {
+      "id": "explicit.stat_3448216135",
+      "text": "Monsters deal #% extra Physical Damage as Cold",
+      "scary": 450
+    },
+    {
+      "id": "explicit.stat_1497673356",
+      "text": "Monsters deal #% extra Physical Damage as Fire",
+      "scary": 450
+    },
+    {
+      "id": "explicit.stat_3416853625",
+      "text": "Monsters deal #% extra Physical Damage as Lightning",
+      "scary": 450
+    },
+    {
+      "id": "explicit.stat_2306522833",
+      "text": "#% increased Monster Movement Speed",
+      "scary": 420
+    },
+    {
+      "id": "explicit.stat_124877078",
+      "text": "Unique Boss deals #% increased Damage",
+      "scary": 420
+    },
+    {
+      "id": "explicit.stat_1708461270",
+      "text": "Monsters have #% increased Area of Effect",
+      "scary": 400
+    },
+    {
+      "id": "explicit.stat_1959158336",
+      "text": "Unique Boss has #% increased Life",
+      "scary": 400
+    },
+    {
+      "id": "explicit.stat_144665660",
+      "text": "Monsters have a #% chance to avoid Poison, Impale, and Bleeding",
+      "scary": 390
+    },
+    {
+      "id": "explicit.stat_1890519597",
+      "text": "#% increased Monster Damage",
+      "scary": 370
+    },
+    {
+      "id": "explicit.stat_1588049749",
+      "text": "Monsters have #% increased Accuracy Rating",
+      "scary": 365
+    },
+    {
+      "id": "explicit.stat_3796523155",
+      "text": "#% less effect of Curses on Monsters",
+      "scary": 363
+    },
+    {
+      "id": "explicit.stat_558910024",
+      "text": "Players are Cursed with Elemental Weakness",
+      "scary": 360
+    },
+    {
+      "id": "explicit.stat_4103440490",
+      "text": "Players are Cursed with Enfeeble",
+      "scary": 360
+    },
+    {
+      "id": "explicit.stat_2326202293",
+      "text": "Players are Cursed with Temporal Chains",
+      "scary": 360
+    },
+    {
+      "id": "explicit.stat_133340941",
+      "text": "Area has patches of Burning Ground",
+      "scary": 310
+    },
+    {
+      "id": "explicit.stat_349586058",
+      "text": "Area has patches of Chilled Ground",
+      "scary": 310
+    },
+    {
+      "id": "explicit.stat_1948962470",
+      "text": "Area has patches of Consecrated Ground",
+      "scary": 310
+    },
+    {
+      "id": "explicit.stat_3577222856",
+      "text": "Area has patches of desecrated ground",
+      "scary": 310
+    },
+    {
+      "id": "explicit.stat_3246076198",
+      "text": "Area has patches of Shocked Ground which increase Damage taken by #%",
+      "scary": 310
+    },
+    {
+      "id": "explicit.stat_3729221884",
+      "text": "Players have #% reduced Chance to Block",
+      "scary": 295
+    },
+    {
+      "id": "explicit.stat_2138205941",
+      "text": "Monsters have +#% chance to Suppress Spell Damage",
+      "scary": 290
+    },
+    {
+      "id": "explicit.stat_337935900",
+      "text": "Monsters take #% reduced Extra Damage from Critical Strikes",
+      "scary": 250
+    },
+    {
+      "id": "explicit.stat_2887760183",
+      "text": "Monsters gain #% of Maximum Life as Extra Maximum Energy Shield",
+      "scary": 240
+    },
+    {
+      "id": "explicit.stat_2549889921",
+      "text": "Players gain #% reduced Flask Charges",
+      "scary": 210
+    },
+    {
+      "id": "explicit.stat_4154059009",
+      "text": "Monsters are Hexproof",
+      "scary": 150
+    },
+    {
+      "id": "explicit.stat_322206271",
+      "text": "Monsters have #% chance to Avoid Elemental Ailments",
+      "scary": 150
+    },
+    {
+      "id": "explicit.stat_1026390635",
+      "text": "Players cannot inflict Exposure",
+      "scary": 150
+    },
+    {
+      "id": "explicit.stat_95249895",
+      "text": "#% more Monster Life",
+      "scary": 100
+    },
+    {
+      "id": "explicit.stat_365540634",
+      "text": "+#% Monster Chaos Resistance",
+      "scary": 100
+    }
+  ]
+}

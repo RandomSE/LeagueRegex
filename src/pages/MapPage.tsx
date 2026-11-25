@@ -1,0 +1,821 @@
+import { useEffect, useMemo, useState } from "react";
+import { imageFileFromClipboard } from "../clipboardImage";
+import { loadAvoidModFile, searchAvoidMods } from "../domain/avoidMods";
+import { defaultLeagueId, loadCatalog, searchExplicitMods } from "../domain/catalog";
+import { rankMatches, type RankedMatch } from "../domain/fuzzyMatch";
+import { loadIncludeModFile, searchIncludeMods } from "../domain/includeMods";
+import { chaseCovensMods, dropDangerousMods } from "../domain/presets";
+import { parseScreenshotMods } from "../domain/screenshotLines";
+import { decodeSharePayload, encodeSharePayload } from "../domain/shareCodec";
+import { buildStashRegex, resolveStashRegex } from "../domain/stashRegex";
+import {
+  buildTradeUrl,
+  IdOnlyTradeLink,
+  ITEM_RARITY_CLASSES,
+  parseTradeInput,
+  UnsupportedCategory,
+  UnsupportedFilter,
+  UnsupportedStatGroup,
+  UnsupportedStatValue,
+  type FilterGroup,
+  type ItemRarityClass,
+} from "../domain/tradeQuery";
+import { recognizeImageText } from "../ocr";
+import { deleteGroup, loadGroups, loadLeague, saveGroup, saveLeague } from "../storage/groups";
+
+const catalog = loadCatalog();
+const avoidModFile = loadAvoidModFile();
+const includeModFile = loadIncludeModFile();
+const rarityOptions = new Set<string>(ITEM_RARITY_CLASSES);
+
+type Choice = {
+  key: string;
+  line: string;
+  matches: RankedMatch[];
+  selected: boolean;
+  modId: string;
+};
+
+function blankGroup(): FilterGroup {
+  return {
+    id: crypto.randomUUID(),
+    name: "",
+    mapFloors: {},
+    avoidModIds: [],
+    includeModIds: [],
+  };
+}
+
+function modText(id: string): string {
+  return catalog.explicitMods.find((mod) => mod.id === id)?.text ?? id;
+}
+
+function isFilterGroup(value: unknown): value is FilterGroup {
+  if (typeof value !== "object" || value === null) return false;
+  const group = value as Partial<FilterGroup>;
+  if (typeof group.id !== "string" || typeof group.name !== "string") return false;
+  if (typeof group.mapFloors !== "object" || group.mapFloors === null || Array.isArray(group.mapFloors)) {
+    return false;
+  }
+  if (!Array.isArray(group.avoidModIds) || !group.avoidModIds.every((id) => typeof id === "string")) return false;
+  if (!Array.isArray(group.includeModIds) || !group.includeModIds.every((id) => typeof id === "string")) {
+    return false;
+  }
+  if (
+    group.itemRarityClass !== undefined &&
+    (typeof group.itemRarityClass !== "string" || !rarityOptions.has(group.itemRarityClass))
+  ) {
+    return false;
+  }
+  return true;
+}
+
+function recovery(error: unknown): string {
+  if (error instanceof IdOnlyTradeLink) {
+    return "Paste a trade URL that contains q, or paste the query JSON.";
+  }
+  if (error instanceof UnsupportedStatGroup) return "Use a query whose stat groups are only and or not.";
+  if (error instanceof UnsupportedStatValue) {
+    return "Remove min, max, and option from stat filters. Presence-only values can be imported.";
+  }
+  if (error instanceof UnsupportedCategory) return "This app only imports category map.";
+  if (error instanceof UnsupportedFilter) {
+    return "Remove filters other than corrupted maps, map floors, and rarity.";
+  }
+  if (error instanceof Error && error.name === "StashRegexParseError") {
+    return "Paste a stash regex that starts with !(?:fragments).";
+  }
+  return "Check the text and try again.";
+}
+
+function errorLine(error: unknown): string {
+  const name = error instanceof Error ? error.name : "Error";
+  return `${name}. ${recovery(error)}`;
+}
+
+function choicesFromLines(lines: string[], precheck: boolean): Choice[] {
+  return lines.map((line, index) => {
+    const matches = rankMatches(line, catalog.explicitMods);
+    const top = matches[0];
+    return {
+      key: `${index}:${line}`,
+      line,
+      matches,
+      selected: precheck && (top?.score ?? 0) >= 0.72,
+      modId: top?.id ?? "",
+    };
+  });
+}
+
+function addIds(group: FilterGroup, ids: string[], list: "avoidModIds" | "includeModIds"): FilterGroup {
+  const next = [...group[list]];
+  for (const id of ids) {
+    if (id.length > 0 && !next.includes(id)) next.push(id);
+  }
+  return { ...group, [list]: next };
+}
+
+export function MapPage() {
+  const [league, setLeague] = useState(() => loadLeague() ?? defaultLeagueId(catalog.leagueIds));
+  const [savedGroups, setSavedGroups] = useState<FilterGroup[]>(() => loadGroups());
+  const [group, setGroup] = useState<FilterGroup>(() => blankGroup());
+  const [sharedDraft, setSharedDraft] = useState(false);
+  const [banner, setBanner] = useState("");
+  const [modQuery, setModQuery] = useState("");
+  const [tradeImport, setTradeImport] = useState("");
+  const [tradeMessage, setTradeMessage] = useState("");
+  const [regexImport, setRegexImport] = useState("");
+  const [regexMessage, setRegexMessage] = useState("");
+  const [ocrAvoid, setOcrAvoid] = useState<Choice[]>([]);
+  const [ocrInclude, setOcrInclude] = useState<Choice[]>([]);
+  const [ocrMessage, setOcrMessage] = useState("");
+  const [fileMessage, setFileMessage] = useState("");
+  const [copyMessage, setCopyMessage] = useState("");
+  const [avoidQuery, setAvoidQuery] = useState("");
+  const [avoidChoice, setAvoidChoice] = useState("");
+  const [includeQuery, setIncludeQuery] = useState("");
+  const [includeChoice, setIncludeChoice] = useState("");
+
+  useEffect(() => {
+    const hash = window.location.hash;
+    if (!hash.includes("#g=")) return;
+    let cancelled = false;
+    decodeSharePayload(hash)
+      .then((payload) => {
+        if (cancelled) return;
+        setGroup(payload.group);
+        setSharedDraft(true);
+        setBanner("Loaded shared group. Save to keep it in this browser.");
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) setBanner(errorLine(error));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    function onPaste(event: ClipboardEvent) {
+      const target = event.target;
+      if (
+        (target instanceof HTMLInputElement && target.type !== "file") ||
+        target instanceof HTMLTextAreaElement
+      ) {
+        return;
+      }
+      const file = imageFileFromClipboard(event.clipboardData);
+      if (file === null) return;
+      event.preventDefault();
+      void onScreenshot(file);
+    }
+    document.addEventListener("paste", onPaste);
+    return () => document.removeEventListener("paste", onPaste);
+  }, []);
+
+  const searchResults = useMemo(
+    () => searchExplicitMods(catalog.explicitMods, modQuery).slice(0, 30),
+    [modQuery],
+  );
+  const avoidResults = useMemo(
+    () => searchAvoidMods(avoidModFile.mods, avoidQuery),
+    [avoidQuery],
+  );
+  const includeResults = useMemo(
+    () => searchIncludeMods(includeModFile.mods, includeQuery),
+    [includeQuery],
+  );
+  const avoidValue = avoidResults.some((mod) => mod.id === avoidChoice)
+    ? avoidChoice
+    : (avoidResults[0]?.id ?? "");
+  const includeValue = includeResults.some((mod) => mod.id === includeChoice)
+    ? includeChoice
+    : (includeResults[0]?.id ?? "");
+  const tradeUrl = league.trim().length > 0 ? buildTradeUrl(group, league.trim()) : "";
+  const stash = useMemo(
+    () => buildStashRegex(group.avoidModIds, catalog.explicitMods),
+    [group.avoidModIds],
+  );
+
+  function updateLeague(value: string) {
+    setLeague(value);
+    saveLeague(value);
+  }
+
+  function updateFloor(id: string, bound: "min" | "max", raw: string) {
+    setGroup((current) => {
+      const existing = { ...(current.mapFloors[id] ?? {}) };
+      if (raw.trim() === "") delete existing[bound];
+      else {
+        const numeric = Number(raw);
+        if (!Number.isFinite(numeric)) return current;
+        existing[bound] = numeric;
+      }
+      const mapFloors = { ...current.mapFloors };
+      if (existing.min === undefined && existing.max === undefined) delete mapFloors[id];
+      else mapFloors[id] = existing;
+      return { ...current, mapFloors };
+    });
+  }
+
+  function addMod(id: string, list: "avoidModIds" | "includeModIds") {
+    setGroup((current) => {
+      if (current[list].includes(id)) return current;
+      return { ...current, [list]: [...current[list], id] };
+    });
+  }
+
+  function removeMod(id: string, list: "avoidModIds" | "includeModIds") {
+    setGroup((current) => ({ ...current, [list]: current[list].filter((item) => item !== id) }));
+  }
+
+  function startNew() {
+    setGroup(blankGroup());
+    setSharedDraft(false);
+    setBanner("");
+  }
+
+  function saveCurrent() {
+    const next = sharedDraft ? { ...group, id: crypto.randomUUID() } : group;
+    setSavedGroups(saveGroup(next));
+    setGroup(next);
+    setSharedDraft(false);
+    setBanner("");
+    if (window.location.hash.includes("#g=")) {
+      window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
+    }
+  }
+
+  function removeSaved(id: string) {
+    if (!window.confirm("Delete this group?")) return;
+    setSavedGroups(deleteGroup(id));
+    if (group.id === id) startNew();
+  }
+
+  async function importTrade() {
+    try {
+      const parsed = await parseTradeInput(tradeImport);
+      const draft: FilterGroup = {
+        id: crypto.randomUUID(),
+        name: "",
+        mapFloors: parsed.draft.mapFloors,
+        avoidModIds: parsed.draft.avoidModIds,
+        includeModIds: parsed.draft.includeModIds,
+      };
+      if (parsed.draft.itemRarityClass) draft.itemRarityClass = parsed.draft.itemRarityClass;
+      setGroup(draft);
+      setSharedDraft(false);
+      setBanner("");
+      setTradeMessage(
+        parsed.leagueSuggestion
+          ? `Parsed into a new draft. League suggestion: ${parsed.leagueSuggestion}.`
+          : "Parsed into a new draft.",
+      );
+    } catch (error) {
+      setTradeMessage(errorLine(error));
+    }
+  }
+
+  function applyStashRegex() {
+    try {
+      const resolved = resolveStashRegex(regexImport, catalog.explicitMods);
+      setGroup((current) => ({ ...current, avoidModIds: resolved.ids }));
+      const unmatched = resolved.unmatched.join(", ");
+      setRegexMessage(
+        resolved.unmatched.length === 0
+          ? `Resolved ${resolved.ids.length} avoid mods.`
+          : `Resolved ${resolved.ids.length} avoid mods. Unmatched: ${unmatched}.`,
+      );
+    } catch (error) {
+      setRegexMessage(errorLine(error));
+    }
+  }
+
+  function applyDangerousPreset() {
+    setGroup((current) => ({
+      ...current,
+      avoidModIds: dropDangerousMods(
+        current.avoidModIds,
+        avoidModFile.mods.map((mod) => mod.id),
+      ),
+    }));
+  }
+
+  function applyCovensPreset() {
+    setGroup((current) => ({
+      ...current,
+      includeModIds: chaseCovensMods(
+        current.includeModIds,
+        includeModFile.mods.map((mod) => mod.id),
+      ),
+    }));
+  }
+
+  function addSelected(choices: Choice[], list: "avoidModIds" | "includeModIds") {
+    const ids = choices.filter((choice) => choice.selected).map((choice) => choice.modId);
+    setGroup((current) => addIds(current, ids, list));
+  }
+
+  async function onScreenshot(file: File) {
+    setOcrMessage("Reading screenshot.");
+    try {
+      const text = await recognizeImageText(file);
+      const parsed = parseScreenshotMods(text);
+      setOcrAvoid(choicesFromLines(parsed.avoid, true));
+      setOcrInclude(choicesFromLines(parsed.include, true));
+      setOcrMessage(
+        parsed.avoid.length + parsed.include.length === 0 ? "No mods were found." : "",
+      );
+    } catch (error) {
+      setOcrAvoid([]);
+      setOcrInclude([]);
+      setOcrMessage(error instanceof Error ? error.message : "The screenshot could not be read.");
+    }
+  }
+
+  async function onImportFile(file: File) {
+    try {
+      const parsed = JSON.parse(await file.text()) as unknown;
+      const groups = Array.isArray(parsed) ? parsed : [parsed];
+      if (groups.length === 0 || !groups.every(isFilterGroup)) {
+        setFileMessage("That file is not a group or an array of groups. Nothing was saved.");
+        return;
+      }
+      let next = loadGroups();
+      for (const item of groups) next = saveGroup(item);
+      setSavedGroups(next);
+      setFileMessage(groups.length === 1 ? "Imported 1 group." : `Imported ${groups.length} groups.`);
+    } catch {
+      setFileMessage("That file is not valid JSON. Nothing was saved.");
+    }
+  }
+
+  function exportGroups() {
+    const blob = new Blob([JSON.stringify(savedGroups, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "leagueregex-groups.json";
+    anchor.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function copyTradeUrl() {
+    if (tradeUrl.length === 0) return;
+    try {
+      await navigator.clipboard.writeText(tradeUrl);
+      setCopyMessage("Copied the trade URL.");
+    } catch {
+      setCopyMessage(tradeUrl);
+    }
+  }
+
+  async function copyShareLink() {
+    const hash = await encodeSharePayload(group);
+    const link = `${window.location.origin}${window.location.pathname}${window.location.search}${hash}`;
+    setCopyMessage(link);
+    try {
+      await navigator.clipboard.writeText(link);
+    } catch {
+      setCopyMessage(link);
+    }
+  }
+
+  function updateChoice(
+    choices: Choice[],
+    setChoices: (next: Choice[]) => void,
+    key: string,
+    patch: Partial<Choice>,
+  ) {
+    setChoices(choices.map((choice) => (choice.key === key ? { ...choice, ...patch } : choice)));
+  }
+
+  const meterWidth = Math.min(100, (stash.fitted.length / 250) * 100);
+  const showRegex = stash.fitted.length > 0 || stash.omittedIds.length > 0;
+
+  return (
+    <main>
+      <div className="title-row">
+        <h1>LeagueRegex</h1>
+        <div className="preset-actions">
+          <button
+            type="button"
+            onClick={() => {
+              window.location.hash = "#/";
+            }}
+          >
+            Home
+          </button>
+          <button type="button" className="primary" onClick={applyDangerousPreset}>
+            Drop the dangerous mods
+          </button>
+          <button type="button" className="primary" onClick={applyCovensPreset}>
+            Chase Covens content
+          </button>
+        </div>
+      </div>
+      {banner.length > 0 ? <p className="banner">{banner}</p> : null}
+
+      <div className="workspace">
+      <div className="builder">
+      <section>
+        <label>
+          League used at export
+          <input list="league-ids" value={league} onChange={(event) => updateLeague(event.target.value)} />
+        </label>
+        <datalist id="league-ids">
+          {catalog.leagueIds.map((id) => (
+            <option key={id} value={id} />
+          ))}
+        </datalist>
+        <label>
+          Group name
+          <input
+            value={group.name}
+            onChange={(event) => setGroup({ ...group, name: event.target.value })}
+          />
+        </label>
+        <p className="readonly">Category Map.</p>
+        <p className="readonly">Corrupted Yes.</p>
+        <label>
+          Paste stash regex
+          <textarea value={regexImport} onChange={(event) => setRegexImport(event.target.value)} />
+        </label>
+        <button type="button" className="primary" onClick={applyStashRegex}>
+          Use these mods
+        </button>
+        {regexMessage.length > 0 ? (
+          <p className={regexMessage.startsWith("Resolved") ? "note" : "message"}>{regexMessage}</p>
+        ) : null}
+      </section>
+
+      <section>
+        <h2>Map floors</h2>
+        <div className="floors">
+          {catalog.mapFloorFilters.map((filter) => (
+            <div key={filter.id}>
+              <label>
+                {filter.text} min
+                <input
+                  type="number"
+                  value={group.mapFloors[filter.id]?.min ?? ""}
+                  onChange={(event) => updateFloor(filter.id, "min", event.target.value)}
+                />
+              </label>
+              <label>
+                {filter.text} max
+                <input
+                  type="number"
+                  value={group.mapFloors[filter.id]?.max ?? ""}
+                  onChange={(event) => updateFloor(filter.id, "max", event.target.value)}
+                />
+              </label>
+            </div>
+          ))}
+        </div>
+        <label>
+          Item rarity class
+          <select
+            value={group.itemRarityClass ?? ""}
+            onChange={(event) => {
+              const value = event.target.value;
+              const next = { ...group };
+              if (value === "") delete next.itemRarityClass;
+              else next.itemRarityClass = value as ItemRarityClass;
+              setGroup(next);
+            }}
+          >
+            <option value="">Any</option>
+            {ITEM_RARITY_CLASSES.map((rarity) => (
+              <option key={rarity} value={rarity}>
+                {rarity}
+              </option>
+            ))}
+          </select>
+        </label>
+      </section>
+
+      <section>
+        <h2>Mods to avoid</h2>
+        <p className="note">
+          Public avoid mods from data.poe.re, patch {avoidModFile.patch}. Scary score under 100 stays off this menu.
+        </p>
+        <label>
+          Search mods to avoid
+          <input
+            value={avoidQuery}
+            onChange={(event) => setAvoidQuery(event.target.value)}
+            aria-controls="avoid-mod-menu"
+          />
+        </label>
+        <label>
+          Mods to avoid
+          <select
+            id="avoid-mod-menu"
+            value={avoidValue}
+            onChange={(event) => setAvoidChoice(event.target.value)}
+          >
+            {avoidResults.map((mod) => (
+              <option key={mod.id} value={mod.id}>
+                {mod.text}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button
+          type="button"
+          className="primary"
+          disabled={avoidValue.length === 0}
+          onClick={() => addMod(avoidValue, "avoidModIds")}
+        >
+          Add selected avoid mod
+        </button>
+        <ModChips ids={group.avoidModIds} tone="avoid" onRemove={(id) => removeMod(id, "avoidModIds")} />
+        <h2>Mods to include</h2>
+        <label>
+          Search mods to include
+          <input
+            value={includeQuery}
+            onChange={(event) => setIncludeQuery(event.target.value)}
+            aria-controls="include-mod-menu"
+          />
+        </label>
+        <label>
+          Mods to include
+          <select
+            id="include-mod-menu"
+            value={includeValue}
+            onChange={(event) => setIncludeChoice(event.target.value)}
+          >
+            {includeResults.map((mod) => (
+              <option key={mod.id} value={mod.id}>
+                {mod.text}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button
+          type="button"
+          className="primary"
+          disabled={includeValue.length === 0}
+          onClick={() => addMod(includeValue, "includeModIds")}
+        >
+          Add selected include mod
+        </button>
+        <ModChips ids={group.includeModIds} tone="include" onRemove={(id) => removeMod(id, "includeModIds")} />
+        <details>
+          <summary>Search every explicit mod</summary>
+          <label>
+            Search explicit mods
+            <input value={modQuery} onChange={(event) => setModQuery(event.target.value)} />
+          </label>
+          <ul>
+            {searchResults.map((mod) => (
+              <li key={mod.id} className="mod-row">
+                <span>{mod.text}</span>
+                <button type="button" onClick={() => addMod(mod.id, "avoidModIds")}>
+                  Add to avoid
+                </button>
+                <button type="button" onClick={() => addMod(mod.id, "includeModIds")}>
+                  Add to include
+                </button>
+              </li>
+            ))}
+          </ul>
+        </details>
+      </section>
+      </div>
+
+      <aside className="result">
+        <h2>Result</h2>
+        <label>
+          Trade URL
+          <textarea readOnly value={tradeUrl} />
+        </label>
+        <button type="button" className="primary" onClick={() => void copyTradeUrl()}>
+          Copy
+        </button>
+        {tradeUrl.length > 0 ? (
+          <a className="button" href={tradeUrl} target="_blank" rel="noopener">
+            Open in a new tab
+          </a>
+        ) : (
+          <button type="button" disabled>
+            Open in a new tab
+          </button>
+        )}
+        <p className="note">
+          Export sets category Map, corrupted Yes, status Online, sort price ascending.
+        </p>
+        {showRegex ? (
+          <>
+            <p>Stash regex to paste</p>
+            <pre>{stash.fitted}</pre>
+            <p>Full stash regex</p>
+            <pre>{stash.full}</pre>
+          </>
+        ) : (
+          <p>Add avoid mods to build a stash regex.</p>
+        )}
+        <div
+          className={stash.omittedIds.length > 0 ? "meter meter-danger" : "meter"}
+          role="meter"
+          aria-label="Stash regex length"
+          aria-valuemin={0}
+          aria-valuemax={250}
+          aria-valuenow={stash.fitted.length}
+        >
+          <span className="meter-fill" style={{ width: `${meterWidth}%` }} />
+        </div>
+        <p>
+          {stash.fitted.length} / 250
+        </p>
+        {stash.omittedIds.length > 0 ? (
+          <>
+            <h3>Omitted mods</h3>
+            <ul>
+              {stash.omittedIds.map((id) => (
+                <li key={id}>{modText(id)}</li>
+              ))}
+            </ul>
+          </>
+        ) : null}
+        {stash.omittedIds.length === 0 && stash.fitted.length > 0 ? <p>Nothing omitted.</p> : null}
+        <button type="button" onClick={() => void copyShareLink()}>
+          Copy share link
+        </button>
+        {copyMessage.length > 0 ? <p>{copyMessage}</p> : null}
+      </aside>
+      </div>
+
+      <section className="saved-groups">
+        <h2>Saved groups</h2>
+        <button type="button" onClick={startNew}>
+          New
+        </button>
+        <button type="button" className="primary" onClick={saveCurrent}>
+          Save
+        </button>
+        <button type="button" onClick={exportGroups}>
+          Export all
+        </button>
+        <label>
+          Import file
+          <input
+            type="file"
+            accept="application/json,.json"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (file) void onImportFile(file);
+            }}
+          />
+        </label>
+        {fileMessage.length > 0 ? <p className="message">{fileMessage}</p> : null}
+        <ul>
+          {savedGroups.map((saved) => (
+            <li key={saved.id} className="mod-row">
+              <button
+                type="button"
+                onClick={() => {
+                  setGroup(saved);
+                  setSharedDraft(false);
+                  setBanner("");
+                }}
+              >
+                {saved.name.length > 0 ? saved.name : "Untitled group"}
+              </button>
+              <button type="button" onClick={() => removeSaved(saved.id)}>
+                Delete
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="import-panel">
+        <h2>Import</h2>
+        <h3>Import trade</h3>
+        <label>
+          Trade URL or query JSON
+          <textarea value={tradeImport} onChange={(event) => setTradeImport(event.target.value)} />
+        </label>
+        <button type="button" className="primary" onClick={importTrade}>
+          Import trade
+        </button>
+        {tradeMessage.length > 0 ? <p className="message">{tradeMessage}</p> : null}
+        <h3>Import screenshot</h3>
+        <p className="paste-target" tabIndex={0}>
+          Paste an image here, or choose a file.
+        </p>
+        <label>
+          Screenshot
+          <input
+            type="file"
+            accept="image/*"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (file) void onScreenshot(file);
+            }}
+          />
+        </label>
+        {ocrMessage.length > 0 ? <p className="message">{ocrMessage}</p> : null}
+        <p className="note">Not block. Checked rows are added to avoid.</p>
+        <ChoiceList
+          choices={ocrAvoid}
+          onChange={(key, patch) => updateChoice(ocrAvoid, setOcrAvoid, key, patch)}
+        />
+        <button
+          type="button"
+          className="primary"
+          disabled={!ocrAvoid.some((choice) => choice.selected && choice.modId.length > 0)}
+          onClick={() => addSelected(ocrAvoid, "avoidModIds")}
+        >
+          Add selected to avoid
+        </button>
+        <p className="note">And block. Checked rows are added to include.</p>
+        <ChoiceList
+          choices={ocrInclude}
+          onChange={(key, patch) => updateChoice(ocrInclude, setOcrInclude, key, patch)}
+        />
+        <button
+          type="button"
+          className="primary"
+          disabled={!ocrInclude.some((choice) => choice.selected && choice.modId.length > 0)}
+          onClick={() => addSelected(ocrInclude, "includeModIds")}
+        >
+          Add selected to include
+        </button>
+      </section>
+
+      <footer>
+        <p>This product isn't affiliated with or endorsed by Grinding Gear Games in any way.</p>
+      </footer>
+    </main>
+  );
+}
+
+function ModChips({
+  ids,
+  tone,
+  onRemove,
+}: {
+  ids: string[];
+  tone: "avoid" | "include";
+  onRemove: (id: string) => void;
+}) {
+  if (ids.length === 0) return <p>None yet.</p>;
+  const className = tone === "avoid" ? "chip chip-avoid" : "chip chip-include";
+  return (
+    <ul className="chips">
+      {ids.map((id, index) => {
+        const text = modText(id);
+        return (
+          <li key={`${id}:${index}`}>
+            <button type="button" className={className} aria-label={`Remove ${text}`} onClick={() => onRemove(id)}>
+              {text}
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function ChoiceList({
+  choices,
+  onChange,
+}: {
+  choices: Choice[];
+  onChange: (key: string, patch: Partial<Choice>) => void;
+}) {
+  if (choices.length === 0) return null;
+  return (
+    <div>
+      {choices.map((choice) => {
+        const selected = choice.matches.find((match) => match.id === choice.modId) ?? choice.matches[0];
+        return (
+          <div key={choice.key} className="choice">
+            <label>
+              <input
+                type="checkbox"
+                checked={choice.selected}
+                onChange={(event) => onChange(choice.key, { selected: event.target.checked })}
+              />
+              <span>{selected ? selected.text : `${choice.line} unmatched`}</span>
+            </label>
+            {selected ? <span className="choice-score">{selected.score.toFixed(2)}</span> : null}
+            {choice.matches.length > 1 ? (
+              <select value={choice.modId} onChange={(event) => onChange(choice.key, { modId: event.target.value })}>
+                {choice.matches.map((match) => (
+                  <option key={match.id} value={match.id}>
+                    {match.text} ({match.score.toFixed(2)})
+                  </option>
+                ))}
+              </select>
+            ) : null}
+          </div>
+        );
+      })}
+    </div>
+  );
+}

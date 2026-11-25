@@ -1,0 +1,11 @@
+node_modules
+dist
+.env
+.env.*
+.kodaelus/
+.vercel
+*.log
+.DS_Store
+Thumbs.db
+screenshot-context.png
+screenshot-context-2.png

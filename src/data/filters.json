@@ -1,0 +1,1184 @@
+[
+  {
+    "id": "type_filters",
+    "title": "Type Filters",
+    "filters": [
+      {
+        "id": "category",
+        "text": "Item Category",
+        "fullSpan": true,
+        "option": {
+          "options": [
+            {
+              "id": null,
+              "text": "Any"
+            },
+            {
+              "id": "weapon",
+              "text": "Any Weapon"
+            },
+            {
+              "id": "weapon.one",
+              "text": "One-Handed Weapon"
+            },
+            {
+              "id": "weapon.onemelee",
+              "text": "One-Handed Melee Weapon"
+            },
+            {
+              "id": "weapon.twomelee",
+              "text": "Two-Handed Melee Weapon"
+            },
+            {
+              "id": "weapon.bow",
+              "text": "Bow"
+            },
+            {
+              "id": "weapon.claw",
+              "text": "Claw"
+            },
+            {
+              "id": "weapon.dagger",
+              "text": "Any Dagger"
+            },
+            {
+              "id": "weapon.basedagger",
+              "text": "Base Dagger"
+            },
+            {
+              "id": "weapon.runedagger",
+              "text": "Rune Dagger"
+            },
+            {
+              "id": "weapon.oneaxe",
+              "text": "One-Handed Axe"
+            },
+            {
+              "id": "weapon.onesword",
+              "text": "Any One-Handed Sword"
+            },
+            {
+              "id": "weapon.basesword",
+              "text": "Base One-Handed Sword"
+            },
+            {
+              "id": "weapon.rapier",
+              "text": "Rapier"
+            },
+            {
+              "id": "weapon.onemace",
+              "text": "Any One-Handed Mace"
+            },
+            {
+              "id": "weapon.basemace",
+              "text": "Base One-Handed Mace"
+            },
+            {
+              "id": "weapon.sceptre",
+              "text": "Sceptre"
+            },
+            {
+              "id": "weapon.staff",
+              "text": "Any Staff"
+            },
+            {
+              "id": "weapon.basestaff",
+              "text": "Base Staff"
+            },
+            {
+              "id": "weapon.warstaff",
+              "text": "Warstaff"
+            },
+            {
+              "id": "weapon.twoaxe",
+              "text": "Two-Handed Axe"
+            },
+            {
+              "id": "weapon.twomace",
+              "text": "Two-Handed Mace"
+            },
+            {
+              "id": "weapon.twosword",
+              "text": "Two-Handed Sword"
+            },
+            {
+              "id": "weapon.wand",
+              "text": "Wand"
+            },
+            {
+              "id": "weapon.rod",
+              "text": "Fishing Rod"
+            },
+            {
+              "id": "armour",
+              "text": "Any Armour"
+            },
+            {
+              "id": "armour.chest",
+              "text": "Body Armour"
+            },
+            {
+              "id": "armour.boots",
+              "text": "Boots"
+            },
+            {
+              "id": "armour.gloves",
+              "text": "Gloves"
+            },
+            {
+              "id": "armour.helmet",
+              "text": "Helmet"
+            },
+            {
+              "id": "armour.shield",
+              "text": "Shield"
+            },
+            {
+              "id": "armour.quiver",
+              "text": "Quiver"
+            },
+            {
+              "id": "accessory",
+              "text": "Any Accessory"
+            },
+            {
+              "id": "accessory.amulet",
+              "text": "Amulet"
+            },
+            {
+              "id": "accessory.belt",
+              "text": "Belt"
+            },
+            {
+              "id": "accessory.ring",
+              "text": "Ring"
+            },
+            {
+              "id": "accessory.trinket",
+              "text": "Trinket"
+            },
+            {
+              "id": "gem",
+              "text": "Any Gem"
+            },
+            {
+              "id": "gem.activegem",
+              "text": "Skill Gem"
+            },
+            {
+              "id": "gem.supportgem",
+              "text": "Support Gem"
+            },
+            {
+              "id": "gem.supportgemplus",
+              "text": "Awakened Support Gem"
+            },
+            {
+              "id": "jewel",
+              "text": "Any Jewel"
+            },
+            {
+              "id": "jewel.base",
+              "text": "Base Jewel"
+            },
+            {
+              "id": "jewel.abyss",
+              "text": "Abyss Jewel"
+            },
+            {
+              "id": "jewel.cluster",
+              "text": "Cluster Jewel"
+            },
+            {
+              "id": "flask",
+              "text": "Flask"
+            },
+            {
+              "id": "map",
+              "text": "Map"
+            },
+            {
+              "id": "map.fragment",
+              "text": "Map Fragment"
+            },
+            {
+              "id": "map.breachstone",
+              "text": "Breachstone"
+            },
+            {
+              "id": "map.invitation",
+              "text": "Maven's Invitation"
+            },
+            {
+              "id": "map.scarab",
+              "text": "Scarab"
+            },
+            {
+              "id": "leaguestone",
+              "text": "Leaguestone"
+            },
+            {
+              "id": "memoryline",
+              "text": "Memory Line"
+            },
+            {
+              "id": "card",
+              "text": "Divination Card"
+            },
+            {
+              "id": "monster.beast",
+              "text": "Captured Beast"
+            },
+            {
+              "id": "monster.yellowbeast",
+              "text": "Yellow Beast"
+            },
+            {
+              "id": "monster.redbeast",
+              "text": "Red Beast"
+            },
+            {
+              "id": "heistequipment",
+              "text": "Any Heist Equipment"
+            },
+            {
+              "id": "heistequipment.heistweapon",
+              "text": "Heist Gear"
+            },
+            {
+              "id": "heistequipment.heisttool",
+              "text": "Heist Tool"
+            },
+            {
+              "id": "heistequipment.heistutility",
+              "text": "Heist Cloak"
+            },
+            {
+              "id": "heistequipment.heistreward",
+              "text": "Heist Brooch"
+            },
+            {
+              "id": "heistmission",
+              "text": "Any Heist Mission"
+            },
+            {
+              "id": "heistmission.contract",
+              "text": "Heist Contract"
+            },
+            {
+              "id": "heistmission.blueprint",
+              "text": "Heist Blueprint"
+            },
+            {
+              "id": "logbook",
+              "text": "Any Expedition Logbook"
+            },
+            {
+              "id": "sanctum.research",
+              "text": "Sanctum Research"
+            },
+            {
+              "id": "sanctum.relic",
+              "text": "Sanctum Relic"
+            },
+            {
+              "id": "tincture",
+              "text": "Any Tincture"
+            },
+            {
+              "id": "corpse",
+              "text": "Any Corpse"
+            },
+            {
+              "id": "idol",
+              "text": "Any Idol"
+            },
+            {
+              "id": "graft",
+              "text": "Any Graft"
+            },
+            {
+              "id": "wombgift",
+              "text": "Any Wombgift"
+            },
+            {
+              "id": "enshrouded",
+              "text": "Any Enshrouded Item"
+            },
+            {
+              "id": "chart",
+              "text": "Any Chart"
+            },
+            {
+              "id": "viscera",
+              "text": "Any Viscera"
+            },
+            {
+              "id": "viscera.head",
+              "text": "Head Viscera"
+            },
+            {
+              "id": "viscera.arm",
+              "text": "Arm Viscera"
+            },
+            {
+              "id": "viscera.body",
+              "text": "Body Viscera"
+            },
+            {
+              "id": "viscera.leg",
+              "text": "Leg Viscera"
+            },
+            {
+              "id": "currency",
+              "text": "Any Currency"
+            },
+            {
+              "id": "currency.piece",
+              "text": "Unique Fragment"
+            },
+            {
+              "id": "currency.resonator",
+              "text": "Resonator"
+            },
+            {
+              "id": "currency.fossil",
+              "text": "Fossil"
+            },
+            {
+              "id": "currency.incubator",
+              "text": "Incubator"
+            },
+            {
+              "id": "currency.heistobjective",
+              "text": "Heist Target"
+            },
+            {
+              "id": "currency.omen",
+              "text": "Omen"
+            },
+            {
+              "id": "currency.tattoo",
+              "text": "Tattoo"
+            }
+          ]
+        }
+      },
+      {
+        "id": "rarity",
+        "text": "Item Rarity",
+        "fullSpan": true,
+        "option": {
+          "options": [
+            {
+              "id": null,
+              "text": "Any"
+            },
+            {
+              "id": "normal",
+              "text": "Normal"
+            },
+            {
+              "id": "magic",
+              "text": "Magic"
+            },
+            {
+              "id": "rare",
+              "text": "Rare"
+            },
+            {
+              "id": "unique",
+              "text": "Unique"
+            },
+            {
+              "id": "uniquefoil",
+              "text": "Unique (Foil)"
+            },
+            {
+              "id": "nonunique",
+              "text": "Any Non-Unique"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "map_filters",
+    "title": "Map Filters",
+    "hidden": true,
+    "filters": [
+      {
+        "id": "map_tier",
+        "text": "Map Tier",
+        "minMax": true
+      },
+      {
+        "id": "map_packsize",
+        "text": "Increased Packsize",
+        "minMax": true
+      },
+      {
+        "id": "map_iiq",
+        "text": "Increased Item Quantity",
+        "minMax": true
+      },
+      {
+        "id": "map_iir",
+        "text": "Increased Item Rarity",
+        "minMax": true
+      },
+      {
+        "id": "map_bonus",
+        "text": "Atlas Drops",
+        "minMax": true
+      },
+      {
+        "id": "area_level",
+        "text": "Area Level",
+        "minMax": true
+      },
+      {
+        "id": "map_blighted",
+        "text": "Blighted Map",
+        "option": {
+          "options": [
+            {
+              "id": null,
+              "text": "Any"
+            },
+            {
+              "id": "true",
+              "text": "Yes"
+            },
+            {
+              "id": "false",
+              "text": "No"
+            }
+          ]
+        }
+      },
+      {
+        "id": "map_uberblighted",
+        "text": "Blight-ravaged Map",
+        "option": {
+          "options": [
+            {
+              "id": null,
+              "text": "Any"
+            },
+            {
+              "id": "true",
+              "text": "Yes"
+            },
+            {
+              "id": "false",
+              "text": "No"
+            }
+          ]
+        }
+      },
+      {
+        "id": "map_completion_reward",
+        "text": "Map Completion Reward",
+        "fullSpan": true,
+        "option": {
+          "knownItem": {
+            "uniques": true
+          }
+        }
+      },
+      {
+        "id": "map_series",
+        "text": "Map Series",
+        "option": {
+          "options": [
+            {
+              "id": null,
+              "text": "Any"
+            },
+            {
+              "id": "current",
+              "text": "Current"
+            },
+            {
+              "id": "keepers",
+              "text": "Keepers"
+            },
+            {
+              "id": "mercenary",
+              "text": "Mercenaries"
+            },
+            {
+              "id": "settlers",
+              "text": "Settlers"
+            },
+            {
+              "id": "necropolis",
+              "text": "Necropolis"
+            },
+            {
+              "id": "azmeri",
+              "text": "Affliction"
+            },
+            {
+              "id": "ancestor",
+              "text": "Ancestor"
+            },
+            {
+              "id": "crucible",
+              "text": "Crucible"
+            },
+            {
+              "id": "sanctum",
+              "text": "Sanctum"
+            },
+            {
+              "id": "lake",
+              "text": "Kalandra"
+            },
+            {
+              "id": "sentinel",
+              "text": "Sentinel"
+            },
+            {
+              "id": "archnemesis",
+              "text": "Archnemesis"
+            },
+            {
+              "id": "scourge",
+              "text": "Scourge"
+            },
+            {
+              "id": "expedition",
+              "text": "Expedition"
+            },
+            {
+              "id": "ritual",
+              "text": "Ritual"
+            },
+            {
+              "id": "heist",
+              "text": "Heist"
+            },
+            {
+              "id": "harvest",
+              "text": "Harvest"
+            },
+            {
+              "id": "delirium",
+              "text": "Delirium"
+            },
+            {
+              "id": "metamorph",
+              "text": "Metamorph"
+            },
+            {
+              "id": "blight",
+              "text": "Blight"
+            },
+            {
+              "id": "legion",
+              "text": "Legion"
+            },
+            {
+              "id": "synthesis",
+              "text": "Synthesis"
+            },
+            {
+              "id": "betrayal",
+              "text": "Betrayal"
+            },
+            {
+              "id": "warfortheatlas",
+              "text": "War for the Atlas"
+            },
+            {
+              "id": "atlasofworlds",
+              "text": "Atlas of Worlds"
+            },
+            {
+              "id": "theawakening",
+              "text": "The Awakening"
+            },
+            {
+              "id": "original",
+              "text": "Legacy"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "misc_filters",
+    "title": "Miscellaneous",
+    "hidden": true,
+    "filters": [
+      {
+        "id": "quality",
+        "text": "Quality",
+        "minMax": true
+      },
+      {
+        "id": "ilvl",
+        "text": "Item Level",
+        "minMax": true
+      },
+      {
+        "id": "gem_level",
+        "text": "Gem Level",
+        "minMax": true
+      },
+      {
+        "id": "gem_level_progress",
+        "text": "Gem Experience %",
+        "minMax": true
+      },
+      {
+        "id": "gem_transfigured",
+        "text": "Transfigured Gem",
+        "option": {
+          "options": [
+            {
+              "id": null,
+              "text": "Any"
+            },
+            {
+              "id": "true",
+              "text": "Yes"
+            },
+            {
+              "id": "false",
+              "text": "No"
+            }
+          ]
+        }
+      },
+      {
+        "id": "gem_vaal",
+        "text": "Vaal Gem",
+        "option": {
+          "options": [
+            {
+              "id": null,
+              "text": "Any"
+            },
+            {
+              "id": "true",
+              "text": "Yes"
+            },
+            {
+              "id": "false",
+              "text": "No"
+            }
+          ]
+        }
+      },
+      {
+        "id": "gem_imbued",
+        "text": "Imbued Gem",
+        "option": {
+          "options": [
+            {
+              "id": null,
+              "text": "Any"
+            },
+            {
+              "id": "true",
+              "text": "Yes"
+            },
+            {
+              "id": "false",
+              "text": "No"
+            }
+          ]
+        },
+        "halfSpan": true
+      },
+      {
+        "id": "fractured_item",
+        "text": "Fractured Item",
+        "option": {
+          "options": [
+            {
+              "id": null,
+              "text": "Any"
+            },
+            {
+              "id": "true",
+              "text": "Yes"
+            },
+            {
+              "id": "false",
+              "text": "No"
+            }
+          ]
+        }
+      },
+      {
+        "id": "synthesised_item",
+        "text": "Synthesised Item",
+        "option": {
+          "options": [
+            {
+              "id": null,
+              "text": "Any"
+            },
+            {
+              "id": "true",
+              "text": "Yes"
+            },
+            {
+              "id": "false",
+              "text": "No"
+            }
+          ]
+        }
+      },
+      {
+        "id": "searing_item",
+        "text": "Searing Exarch Item",
+        "option": {
+          "options": [
+            {
+              "id": null,
+              "text": "Any"
+            },
+            {
+              "id": "true",
+              "text": "Yes"
+            },
+            {
+              "id": "false",
+              "text": "No"
+            }
+          ]
+        }
+      },
+      {
+        "id": "tangled_item",
+        "text": "Eater of Worlds Item",
+        "option": {
+          "options": [
+            {
+              "id": null,
+              "text": "Any"
+            },
+            {
+              "id": "true",
+              "text": "Yes"
+            },
+            {
+              "id": "false",
+              "text": "No"
+            }
+          ]
+        }
+      },
+      {
+        "id": "identified",
+        "text": "Identified",
+        "option": {
+          "options": [
+            {
+              "id": null,
+              "text": "Any"
+            },
+            {
+              "id": "true",
+              "text": "Yes"
+            },
+            {
+              "id": "false",
+              "text": "No"
+            }
+          ]
+        }
+      },
+      {
+        "id": "unidentified_tier",
+        "text": "Unidentified Tier",
+        "minMax": true
+      },
+      {
+        "id": "fated",
+        "text": "Fated",
+        "option": {
+          "options": [
+            {
+              "id": null,
+              "text": "Any"
+            },
+            {
+              "id": "true",
+              "text": "Yes"
+            },
+            {
+              "id": "false",
+              "text": "No"
+            }
+          ]
+        },
+        "halfSpan": true
+      },
+      {
+        "id": "corrupted",
+        "text": "Corrupted",
+        "option": {
+          "options": [
+            {
+              "id": null,
+              "text": "Any"
+            },
+            {
+              "id": "true",
+              "text": "Yes"
+            },
+            {
+              "id": "false",
+              "text": "No"
+            }
+          ]
+        }
+      },
+      {
+        "id": "twice_corrupted",
+        "text": "Twice Corrupted",
+        "option": {
+          "options": [
+            {
+              "id": null,
+              "text": "Any"
+            },
+            {
+              "id": "true",
+              "text": "Yes"
+            },
+            {
+              "id": "false",
+              "text": "No"
+            }
+          ]
+        }
+      },
+      {
+        "id": "mirrored",
+        "text": "Mirrored",
+        "option": {
+          "options": [
+            {
+              "id": null,
+              "text": "Any"
+            },
+            {
+              "id": "true",
+              "text": "Yes"
+            },
+            {
+              "id": "false",
+              "text": "No"
+            }
+          ]
+        }
+      },
+      {
+        "id": "split",
+        "text": "Split",
+        "option": {
+          "options": [
+            {
+              "id": null,
+              "text": "Any"
+            },
+            {
+              "id": "true",
+              "text": "Yes"
+            },
+            {
+              "id": "false",
+              "text": "No"
+            }
+          ]
+        }
+      },
+      {
+        "id": "crafted",
+        "text": "Crafted",
+        "option": {
+          "options": [
+            {
+              "id": null,
+              "text": "Any"
+            },
+            {
+              "id": "true",
+              "text": "Yes"
+            },
+            {
+              "id": "false",
+              "text": "No"
+            }
+          ]
+        }
+      },
+      {
+        "id": "veiled",
+        "text": "Veiled",
+        "option": {
+          "options": [
+            {
+              "id": null,
+              "text": "Any"
+            },
+            {
+              "id": "true",
+              "text": "Yes"
+            },
+            {
+              "id": "false",
+              "text": "No"
+            }
+          ]
+        }
+      },
+      {
+        "id": "foreseeing",
+        "text": "Foreseeing",
+        "option": {
+          "options": [
+            {
+              "id": null,
+              "text": "Any"
+            },
+            {
+              "id": "true",
+              "text": "Yes"
+            },
+            {
+              "id": "false",
+              "text": "No"
+            }
+          ]
+        }
+      },
+      {
+        "id": "vestigial",
+        "text": "Vestigial",
+        "option": {
+          "options": [
+            {
+              "id": null,
+              "text": "Any"
+            },
+            {
+              "id": "true",
+              "text": "Yes"
+            },
+            {
+              "id": "false",
+              "text": "No"
+            }
+          ]
+        }
+      },
+      {
+        "id": "memory_level",
+        "text": "Memory Strands",
+        "minMax": true
+      },
+      {
+        "id": "intangibility",
+        "text": "Intangibility",
+        "minMax": true
+      },
+      {
+        "id": "stored_experience",
+        "text": "Stored Experience",
+        "minMax": true
+      },
+      {
+        "id": "stack_size",
+        "text": "Stack Size",
+        "minMax": true
+      },
+      {
+        "id": "alternate_art",
+        "text": "Alternate Art",
+        "option": {
+          "options": [
+            {
+              "id": null,
+              "text": "Any"
+            },
+            {
+              "id": "true",
+              "text": "Yes"
+            },
+            {
+              "id": "false",
+              "text": "No"
+            }
+          ]
+        }
+      },
+      {
+        "id": "foil_variation",
+        "text": "Foil Variation",
+        "option": {
+          "options": [
+            {
+              "id": null,
+              "text": "Any"
+            },
+            {
+              "id": "none",
+              "text": "None"
+            },
+            {
+              "id": "0",
+              "text": "Rainbow (Default)"
+            },
+            {
+              "id": "voidborn",
+              "text": "Any Voidborn Variant"
+            },
+            {
+              "id": "1",
+              "text": "Amethyst"
+            },
+            {
+              "id": "2",
+              "text": "Verdant"
+            },
+            {
+              "id": "3",
+              "text": "Ruby"
+            },
+            {
+              "id": "4",
+              "text": "Cobalt"
+            },
+            {
+              "id": "5",
+              "text": "Sunset"
+            },
+            {
+              "id": "6",
+              "text": "Aureate"
+            },
+            {
+              "id": "celestial",
+              "text": "Any Celestial Variant"
+            },
+            {
+              "id": "7",
+              "text": "Celestial Quartz"
+            },
+            {
+              "id": "8",
+              "text": "Celestial Ruby"
+            },
+            {
+              "id": "9",
+              "text": "Celestial Emerald"
+            },
+            {
+              "id": "10",
+              "text": "Celestial Aureate"
+            },
+            {
+              "id": "11",
+              "text": "Celestial Pearl"
+            },
+            {
+              "id": "12",
+              "text": "Celestial Amethyst"
+            }
+          ]
+        }
+      },
+      {
+        "id": "corpse_type",
+        "text": "Corpse Type",
+        "option": {
+          "options": [
+            {
+              "id": null,
+              "text": "Any"
+            },
+            {
+              "id": "eldritch",
+              "text": "Eldritch"
+            },
+            {
+              "id": "demon",
+              "text": "Demon"
+            },
+            {
+              "id": "construct",
+              "text": "Construct"
+            },
+            {
+              "id": "undead",
+              "text": "Undead"
+            },
+            {
+              "id": "beast",
+              "text": "Beast"
+            },
+            {
+              "id": "humanoid",
+              "text": "Humanoid"
+            }
+          ]
+        }
+      },
+      {
+        "id": "scourge_tier",
+        "text": "Scourge Tier",
+        "minMax": true
+      },
+      {
+        "id": "crucible_item",
+        "text": "Crucible Item",
+        "option": {
+          "options": [
+            {
+              "id": null,
+              "text": "Any"
+            },
+            {
+              "id": "true",
+              "text": "Yes"
+            },
+            {
+              "id": "false",
+              "text": "No"
+            }
+          ]
+        }
+      },
+      {
+        "id": "mutated",
+        "text": "Foulborn",
+        "option": {
+          "options": [
+            {
+              "id": null,
+              "text": "Any"
+            },
+            {
+              "id": "true",
+              "text": "Yes"
+            },
+            {
+              "id": "false",
+              "text": "No"
+            }
+          ]
+        }
+      }
+    ]
+  }
+]
