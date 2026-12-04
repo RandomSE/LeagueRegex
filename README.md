@@ -44,7 +44,11 @@ The build writes `dist/` and checks that `eng.traineddata` is in that folder.
 
 ## Deploy
 
-Documentation only. This repository does not deploy from the app.
+Merging a pull request into `main` runs `.github/workflows/pages.yml`. The workflow tests, builds with `GITHUB_PAGES=true`, and publishes `dist/` to GitHub Pages at `https://randomse.github.io/LeagueRegex/`. That build uses the project-site base `/LeagueRegex/`.
+
+In the repository settings, set Pages to deploy from GitHub Actions once. Later merges publish on their own.
+
+GitHub Pages serves the static build only. The loadout PoB request (`/api/pob`, implemented by `functions/api/pob.ts`) does not run there. A Cloudflare Pages upload still can, and that upload should be a normal `npm run build` so asset paths stay at the site root:
 
 ```bash
 npx wrangler pages deploy dist --project-name leagueregex
