@@ -3,8 +3,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vite";
 import { pobRawUrl } from "./src/domain/pobBuild.ts";
+import { githubPagesBase } from "./src/pagesBase.ts";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
+const pagesBase = githubPagesBase(process.env);
 
 function localOcrPaths(): Plugin {
   return {
@@ -71,6 +73,10 @@ async function forwardPob(rawUrl: string, res: ServerResponse) {
 }
 
 export default defineConfig({
+  base: pagesBase,
+  define: {
+    __PAGES_BASE__: JSON.stringify(pagesBase),
+  },
   plugins: [localOcrPaths(), pobProxy()],
   resolve: {
     alias: [

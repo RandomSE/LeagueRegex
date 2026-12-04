@@ -1,7 +1,9 @@
+import { publicAssetPath } from "./pagesBase";
+
 export const ocrWorkerOptions = {
-  workerPath: "/tesseract/worker.min.js",
-  corePath: "/tesseract",
-  langPath: "/tessdata",
+  workerPath: publicAssetPath("tesseract/worker.min.js"),
+  corePath: publicAssetPath("tesseract"),
+  langPath: publicAssetPath("tessdata"),
   gzip: false,
 };
 
