@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { githubPagesBase, publicAssetPath } from "./pagesBase";
+import { githubPagesBase, githubPagesPobHint, publicAssetPath } from "./pagesBase";
 
 describe("GitHub Pages deploy", () => {
   it("uses the repository name as the project site base only for the pages build", () => {
@@ -36,6 +36,12 @@ describe("GitHub Pages deploy", () => {
     expect(text).toContain("pages: write");
     expect(text).toContain("id-token: write");
     expect(text).toMatch(/needs:\s*build/);
+  });
+
+  it("tells a GitHub Pages visitor to paste the build code", () => {
+    expect(githubPagesPobHint("randomse.github.io")).toMatch(/paste/i);
+    expect(githubPagesPobHint("localhost")).toBeNull();
+    expect(githubPagesPobHint("leagueregex.pages.dev")).toBeNull();
   });
 
   it("resolves local OCR files under the pages base", () => {

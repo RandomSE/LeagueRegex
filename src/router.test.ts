@@ -13,6 +13,10 @@ describe("routeFromHash", () => {
     expect(routeFromHash("#/loadout")).toBe("loadout");
   });
 
+  it("sends the craft hash to the craft page", () => {
+    expect(routeFromHash("#/craft")).toBe("craft");
+  });
+
   it("opens the map page for a shared group hash", () => {
     expect(routeFromHash("#g=payload")).toBe("map");
     expect(routeFromHash("#/loadout#g=payload")).toBe("map");

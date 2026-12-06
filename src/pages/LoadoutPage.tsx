@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
-import { CraftPlanner } from "./CraftPlanner";
 import { defaultLeagueId, loadCatalog } from "../domain/catalog";
+import { githubPagesPobHint } from "../pagesBase";
 import { benchCraftEstimate, loadBenchCrafts, matchBenchCraft } from "../domain/benchCraft";
 import { craftedOutcomeTexts, craftingExpectedValue } from "../domain/craftValue";
 import { buildGearTradeUrl, buildGemTradeUrl, buildRareTradeUrl, rollCapFor, type RareTradeSelection } from "../domain/itemTrade";
@@ -43,6 +43,7 @@ export function LoadoutPage() {
   const [skillSetId, setSkillSetId] = useState("");
   const [craftCost, setCraftCost] = useState("");
   const [craftChance, setCraftChance] = useState("");
+  const pagesHint = githubPagesPobHint(window.location.hostname);
 
   const sections = useMemo(
     () => (xml.length > 0 ? extractPobSections(xml, skillSetId, itemSetId) : null),
@@ -141,6 +142,7 @@ export function LoadoutPage() {
           Home
         </button>
       </div>
+      {pagesHint ? <p className="note">{pagesHint}</p> : null}
       <label>
         pobb.in link or build code
         <input
@@ -260,7 +262,14 @@ export function LoadoutPage() {
           <p>{formatRespecDiff(treeDiff)}</p>
         </section>
       ) : null}
-      <CraftPlanner />
+      <button
+        type="button"
+        onClick={() => {
+          window.location.hash = "#/craft";
+        }}
+      >
+        Open crafting
+      </button>
       {xml.length > 0 ? (
         <section className="loadout-section">
           <h2>Crafting</h2>
