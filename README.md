@@ -28,7 +28,7 @@ The loadout page accepts a pobb.in link. Each gem and unique row links to a Path
 
 ## Snapshot
 
-Refreshes `src/data/leagues.json`, `src/data/filters.json`, and `src/data/explicit-mods.json` from the trade data API. It also writes `src/data/avoid-mods.json` from the public `data.poe.re` map list for patch 3.30. The page does not fetch either source.
+Refreshes `src/data/leagues.json`, `src/data/filters.json`, `src/data/explicit-mods.json`, `src/data/gems.json`, and `src/data/maps.json` from the trade data API. It also writes `src/data/avoid-mods.json` from the public `data.poe.re` map list for patch 3.30. The page does not fetch either source.
 
 ```bash
 npm run snapshot

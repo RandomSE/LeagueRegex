@@ -3,6 +3,9 @@ import { describe, expect, it } from "vitest";
 import {
   decodePobCode,
   displayTitle,
+  extractGearRows,
+  extractRareRows,
+  extractSpecNodes,
   extractPobSections,
   parsePobBuild,
   parsePobPaste,
@@ -60,6 +63,14 @@ describe("displayTitle", () => {
     expect(displayTitle("^xFF00AAMapper^7 {2}")).toBe("Mapper {2}");
     expect(displayTitle("^AABBCCHi")).toBe("Hi");
     expect(displayTitle("Early Game {1,2}")).toBe("Early Game {1,2}");
+  });
+});
+
+describe("parsePobBuild level", () => {
+  it("reads an integer character level and leaves a missing level empty", () => {
+    expect(parsePobBuild(`<PathOfBuilding><Build level="90"/></PathOfBuilding>`).level).toBe(90);
+    expect(parsePobBuild(`<PathOfBuilding><Build/></PathOfBuilding>`).level).toBeNull();
+    expect(parsePobBuild(`<PathOfBuilding><Build level="90.5"/></PathOfBuilding>`).level).toBeNull();
   });
 });
 
@@ -410,5 +421,268 @@ Timeless Jewel
     const names = extractPobSections(xml, "1", "1").gems.flatMap((section) => section.gems.map((gem) => gem.name));
     expect(names).toEqual(["General's Cry"]);
     expect(names).not.toContain("Summon Greater Harbinger of Brutality");
+  });
+});
+
+describe("extractGearRows", () => {
+  const xml = `
+    <PathOfBuilding>
+      <Items>
+        <Item id="1">
+Rarity: UNIQUE
+Starforge
+Infernal Sword
+Item Level: 86
+Quality: 20
+Sockets: R-R-R-R-R-R
+LevelReq: 67
+Implicits: 1
+30% increased Physical Damage
++40 to Strength
+Corrupted
+        </Item>
+        <Item id="2">
+Rarity: MAGIC
+Quicksilver Flask of Adrenaline
+Quality: 20
+Implicits: 0
+25% increased Movement Speed during Effect
+Totally Unknown Mod
+        </Item>
+        <Item id="3">
+Rarity: RARE
+Chaos Jewel
+Large Cluster Jewel
+Item Level: 84
+LevelReq: 54
+Implicits: 0
+{enchant}Added Small Passive Skills grant: 12% increased Chaos Damage
+1 Added Passive Skill is Feed the Fury
+        </Item>
+        <Item id="4">
+Rarity: UNIQUE
+Rumi's Concoction
+Granite Flask
+Implicits: 0
++30 to Strength
+        </Item>
+        <Item id="5">
+Rarity: RARE
+Sad Plate
+Astral Plate
+Implicits: 0
++80 to maximum Life
+        </Item>
+        <ItemSet id="1" title="Default">
+          <Slot name="Weapon 1" itemId="1"/>
+          <Slot name="Flask 1" itemId="2"/>
+          <Slot name="Jewel 1" itemId="3"/>
+          <Slot name="Flask 5" itemId="4"/>
+          <Slot name="Body Armour" itemId="5"/>
+        </ItemSet>
+      </Items>
+    </PathOfBuilding>
+  `;
+
+  it("classifies a unique, a magic flask, and a rare cluster jewel once", () => {
+    const rows = extractGearRows(xml, "1");
+    expect(rows.map((row) => row.kind)).toEqual(["unique", "flask", "jewel", "unique"]);
+    expect(rows.map((row) => row.slot)).toEqual(["Weapon 1", "Flask 1", "Jewel 1", "Flask 5"]);
+    expect(rows[0]).toMatchObject({
+      name: "Starforge",
+      rarity: "unique",
+      base: "Infernal Sword",
+      lines: [
+        { section: "implicit", text: "30% increased Physical Damage" },
+        { section: "explicit", text: "+40 to Strength" },
+      ],
+    });
+    expect(rows[1]).toMatchObject({
+      kind: "flask",
+      rarity: "magic",
+      base: "Quicksilver Flask of Adrenaline",
+    });
+    expect(rows[2]).toMatchObject({
+      kind: "jewel",
+      rarity: "rare",
+      base: "Large Cluster Jewel",
+      lines: [
+        { section: "enchant", text: "Added Small Passive Skills grant: 12% increased Chaos Damage" },
+        { section: "explicit", text: "1 Added Passive Skill is Feed the Fury" },
+      ],
+    });
+    expect(rows[3]).toMatchObject({ kind: "unique", name: "Rumi's Concoction", base: "Granite Flask" });
+    expect(rows.map((row) => row.base)).not.toContain("Astral Plate");
+  });
+});
+
+describe("extractRareRows", () => {
+  const xml = `
+    <PathOfBuilding>
+      <Items>
+        <Item id="1">
+Rarity: RARE
+Sad Plate
+Astral Plate
+Implicits: 0
++80 to maximum Life
+{crafted}+45% to Fire Resistance
+        </Item>
+        <Item id="2">
+Rarity: RARE
+Bubbling Flask
+Quicksilver Flask
+Implicits: 0
+25% increased Movement Speed during Effect
+        </Item>
+        <Item id="3">
+Rarity: RARE
+Chaos Jewel
+Large Cluster Jewel
+Implicits: 0
+1 Added Passive Skill is Feed the Fury
+        </Item>
+        <Item id="4">
+Rarity: UNIQUE
+Starforge
+Infernal Sword
+Implicits: 0
++40 to Strength
+        </Item>
+        <ItemSet id="1" title="Default">
+          <Slot name="Body Armour" itemId="1"/>
+          <Slot name="Flask 1" itemId="2"/>
+          <Slot name="Jewel 1" itemId="3"/>
+          <Slot name="Weapon 1" itemId="4"/>
+        </ItemSet>
+      </Items>
+    </PathOfBuilding>
+  `;
+
+  it("lists a rare armour and skips flasks, jewels, and uniques", () => {
+    const rows = extractRareRows(xml, "1");
+    expect(rows).toEqual([
+      {
+        slot: "Body Armour",
+        name: "Sad Plate",
+        base: "Astral Plate",
+        lines: [
+          { section: "explicit", text: "+80 to maximum Life" },
+          { section: "explicit", text: "+45% to Fire Resistance", crafted: true },
+        ],
+        corrupted: false,
+        mirrored: false,
+        fractured: false,
+        synthesised: false,
+        influences: [],
+        socketCount: null,
+        linkCount: null,
+      },
+    ]);
+  });
+
+  it("keeps sockets, influences, and flags on the row and out of the mods", () => {
+    const xml = `
+      <PathOfBuilding>
+        <Items>
+          <Item id="1">
+Rarity: RARE
+Named Plate
+Astral Plate
+Item Level: 84
+Sockets: R-R-G B
+Implicits: 1
++12% to Fire Resistance
++80 to maximum Life
+Shaper Item
+Elder Item
+Corrupted
+Mirrored
+          </Item>
+          <ItemSet id="1">
+            <Slot name="Body Armour" itemId="1"/>
+          </ItemSet>
+        </Items>
+      </PathOfBuilding>
+    `;
+    const row = extractRareRows(xml, "1")[0];
+    expect(row).toMatchObject({
+      base: "Astral Plate",
+      corrupted: true,
+      mirrored: true,
+      fractured: false,
+      synthesised: false,
+      influences: ["Shaper", "Elder"],
+      socketCount: 4,
+      linkCount: 3,
+      lines: [
+        { section: "implicit", text: "+12% to Fire Resistance" },
+        { section: "explicit", text: "+80 to maximum Life" },
+      ],
+    });
+    expect(row?.lines.map((line) => line.text).join(" ")).not.toMatch(/Shaper|Elder|Corrupted|Mirrored|R-R-G/);
+  });
+
+  it("records a third influence, a fractured mod, and a synthesised item", () => {
+    const xml = `
+      <PathOfBuilding>
+        <Items>
+          <Item id="1">
+Rarity: RARE
+Triple Crown
+Royal Burgonet
+Implicits: 0
+{fractured}+40 to Strength
+Shaper Item
+Elder Item
+Crusader Item
+Fractured Item
+          </Item>
+          <Item id="2">
+Rarity: RARE
+Grown Ring
+Amethyst Ring
+Implicits: 0
++20 to maximum Life
+Synthesised Item
+Shaper Item
+          </Item>
+          <ItemSet id="1">
+            <Slot name="Helmet" itemId="1"/>
+            <Slot name="Ring 1" itemId="2"/>
+          </ItemSet>
+        </Items>
+      </PathOfBuilding>
+    `;
+    const rows = extractRareRows(xml, "1");
+    expect(rows[0]).toMatchObject({
+      fractured: true,
+      synthesised: false,
+      influences: ["Shaper", "Elder", "Crusader"],
+      lines: [{ section: "explicit", text: "+40 to Strength" }],
+    });
+    expect(rows[1]).toMatchObject({
+      fractured: false,
+      synthesised: true,
+      influences: ["Shaper"],
+      lines: [{ section: "explicit", text: "+20 to maximum Life" }],
+    });
+  });
+});
+
+describe("extractSpecNodes", () => {
+  const xml = `
+    <PathOfBuilding>
+      <Tree activeSpec="1">
+        <Spec title="Boss" nodes="10,20,30"></Spec>
+        <Spec title="Mapper" nodes="20, 30, 40,40"></Spec>
+      </Tree>
+    </PathOfBuilding>
+  `;
+
+  it("reads allocated node ids for the selected spec", () => {
+    expect(extractSpecNodes(xml, "1")).toEqual([10, 20, 30]);
+    expect(extractSpecNodes(xml, "2")).toEqual([20, 30, 40]);
+    expect(extractSpecNodes(xml, "9")).toEqual([]);
   });
 });

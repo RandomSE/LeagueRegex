@@ -1,3 +1,9 @@
+import { readMapIdentity, type ItemTypeQuery } from "./mapItems";
+import { readMapSearchFilters, type SearchFilterValue, type SearchFilters } from "./mapSearchFilters";
+
+export type { ItemTypeQuery } from "./mapItems";
+export type { SearchFilterValue, SearchFilters } from "./mapSearchFilters";
+
 export type Range = { min?: number; max?: number };
 
 export const ITEM_RARITY_CLASSES = [
@@ -16,15 +22,21 @@ export type FilterGroup = {
   name: string;
   mapFloors: Record<string, Range>;
   itemRarityClass?: ItemRarityClass;
+  itemType?: ItemTypeQuery;
+  itemName?: string;
   avoidModIds: string[];
   includeModIds: string[];
+  searchFilters?: SearchFilters;
 };
 
 export type TradeDraft = {
   mapFloors: Record<string, Range>;
   itemRarityClass?: ItemRarityClass;
+  itemType?: ItemTypeQuery;
+  itemName?: string;
   avoidModIds: string[];
   includeModIds: string[];
+  searchFilters?: SearchFilters;
 };
 
 type StatFilter = {
@@ -39,11 +51,14 @@ type StatGroup = {
   disabled: false;
 };
 
-type MapBound = { min?: number; max?: number };
+// Trade site labels "securable" as Instant buyout. "online" is In person.
+const INSTANT_BUYOUT = "securable" as const;
 
 export type TradeQuery = {
   query: {
-    status: { option: "online" };
+    status: { option: typeof INSTANT_BUYOUT };
+    name?: string;
+    type?: ItemTypeQuery;
     stats: StatGroup[];
     filters: {
       type_filters: {
@@ -53,12 +68,13 @@ export type TradeQuery = {
         };
       };
       misc_filters: {
-        filters: {
-          corrupted: { option: "true" };
-        };
+        filters: { corrupted: { option: "true" } } & Record<string, SearchFilterValue>;
       };
       map_filters?: {
-        filters: Record<string, MapBound>;
+        filters: Record<string, SearchFilterValue>;
+      };
+      trade_filters?: {
+        filters: Record<string, SearchFilterValue>;
       };
     };
   };
@@ -95,15 +111,24 @@ export class UnsupportedCategory extends Error {
 
 export class UnsupportedFilter extends Error {
   constructor() {
-    super("That filter is outside the corrupted map contract.");
+    super("That filter is not valid on a corrupted map search.");
     this.name = "UnsupportedFilter";
   }
 }
 
-function numericFloors(mapFloors: Record<string, Range>): Record<string, MapBound> | undefined {
-  const filters: Record<string, MapBound> = {};
+function cloneFilter(value: SearchFilterValue): SearchFilterValue {
+  const copy: SearchFilterValue = {};
+  if (typeof value.min === "number") copy.min = value.min;
+  if (typeof value.max === "number") copy.max = value.max;
+  if (typeof value.option === "string") copy.option = value.option;
+  if (typeof value.input === "string") copy.input = value.input;
+  return copy;
+}
+
+function numericFloors(mapFloors: Record<string, Range>): Record<string, SearchFilterValue> | undefined {
+  const filters: Record<string, SearchFilterValue> = {};
   for (const [id, range] of Object.entries(mapFloors)) {
-    const bound: MapBound = {};
+    const bound: SearchFilterValue = {};
     if (typeof range?.min === "number") bound.min = range.min;
     if (typeof range?.max === "number") bound.max = range.max;
     if (bound.min === undefined && bound.max === undefined) continue;
@@ -133,16 +158,35 @@ export function buildTradeQuery(group: FilterGroup): TradeQuery {
     typeFilters.rarity = { option: group.itemRarityClass };
   }
 
+  const miscFilters: { corrupted: { option: "true" } } & Record<string, SearchFilterValue> = {
+    corrupted: { option: "true" },
+  };
+  for (const [id, value] of Object.entries(group.searchFilters?.misc ?? {})) {
+    if (id === "corrupted") continue;
+    miscFilters[id] = cloneFilter(value);
+  }
+
   const filters: TradeQuery["query"]["filters"] = {
     type_filters: { filters: typeFilters },
-    misc_filters: { filters: { corrupted: { option: "true" } } },
+    misc_filters: { filters: miscFilters },
   };
-  const floors = numericFloors(group.mapFloors);
-  if (floors) filters.map_filters = { filters: floors };
+  const mapFilters: Record<string, SearchFilterValue> = { ...(numericFloors(group.mapFloors) ?? {}) };
+  for (const [id, value] of Object.entries(group.searchFilters?.map ?? {})) {
+    mapFilters[id] = cloneFilter(value);
+  }
+  if (Object.keys(mapFilters).length > 0) filters.map_filters = { filters: mapFilters };
+
+  const tradeFilters: Record<string, SearchFilterValue> = {};
+  for (const [id, value] of Object.entries(group.searchFilters?.trade ?? {})) {
+    tradeFilters[id] = cloneFilter(value);
+  }
+  if (Object.keys(tradeFilters).length > 0) filters.trade_filters = { filters: tradeFilters };
 
   return {
     query: {
-      status: { option: "online" },
+      status: { option: INSTANT_BUYOUT },
+      ...(group.itemName ? { name: group.itemName } : {}),
+      ...(group.itemType ? { type: group.itemType } : {}),
       stats,
       filters,
     },
@@ -196,77 +240,31 @@ function readStats(query: Record<string, unknown>): {
   return { includeModIds, avoidModIds };
 }
 
-function groupFilters(group: unknown): Record<string, unknown> {
-  if (group === undefined) return {};
-  if (!isRecord(group)) throw new UnsupportedFilter();
-  if (group.filters === undefined) return {};
-  if (!isRecord(group.filters)) throw new UnsupportedFilter();
-  return group.filters;
-}
-
-function readTypeFilters(group: unknown): ItemRarityClass | undefined {
-  const filters = groupFilters(group);
-  for (const id of Object.keys(filters)) {
-    if (id !== "category" && id !== "rarity") throw new UnsupportedFilter();
-  }
-  const category = filters.category;
-  if (isRecord(category) && category.disabled !== true && category.option !== undefined) {
-    if (category.option !== "map") throw new UnsupportedCategory();
-  }
-  const rarity = filters.rarity;
-  if (!isRecord(rarity) || rarity.disabled === true || rarity.option === undefined) return undefined;
-  if (typeof rarity.option !== "string" || !isRarity(rarity.option)) throw new UnsupportedFilter();
-  return rarity.option;
-}
-
-function readMiscFilters(group: unknown): void {
-  const filters = groupFilters(group);
-  for (const [id, value] of Object.entries(filters)) {
-    if (!isRecord(value)) throw new UnsupportedFilter();
-    if (value.disabled === true) continue;
-    if (id === "identified") continue;
-    if (id !== "corrupted" || value.option !== "true") throw new UnsupportedFilter();
-  }
-}
-
-function readMapFilters(group: unknown): Record<string, Range> {
-  const filters = groupFilters(group);
-  const mapFloors: Record<string, Range> = {};
-  for (const [id, value] of Object.entries(filters)) {
-    if (!isRecord(value)) throw new UnsupportedFilter();
-    if (value.disabled === true) continue;
-    if (value.option !== undefined) throw new UnsupportedFilter();
-    const range: Range = {};
-    if (typeof value.min === "number") range.min = value.min;
-    if (typeof value.max === "number") range.max = value.max;
-    if (range.min === undefined && range.max === undefined) continue;
-    mapFloors[id] = range;
-  }
-  return mapFloors;
-}
-
 function draftFromPayload(payload: unknown): TradeDraft {
   if (!isRecord(payload)) throw new UnsupportedFilter();
   const query = isRecord(payload.query) ? payload.query : payload;
-  const filters = query.filters;
-  if (filters !== undefined) {
-    if (!isRecord(filters)) throw new UnsupportedFilter();
-    for (const key of Object.keys(filters)) {
-      if (key !== "type_filters" && key !== "misc_filters" && key !== "map_filters") {
-        throw new UnsupportedFilter();
-      }
-    }
+  const read = readMapSearchFilters(query.filters);
+  if (!read.ok) {
+    if (read.error === "category") throw new UnsupportedCategory();
+    throw new UnsupportedFilter();
   }
-  const itemRarityClass = readTypeFilters(isRecord(filters) ? filters.type_filters : undefined);
-  readMiscFilters(isRecord(filters) ? filters.misc_filters : undefined);
-  const mapFloors = readMapFilters(isRecord(filters) ? filters.map_filters : undefined);
+  const identity = readMapIdentity(query.type, query.name);
+  if (!identity.ok) throw new UnsupportedFilter();
   const stats = readStats(query);
   const draft: TradeDraft = {
-    mapFloors,
+    mapFloors: read.mapFloors,
     avoidModIds: stats.avoidModIds,
     includeModIds: stats.includeModIds,
   };
-  if (itemRarityClass) draft.itemRarityClass = itemRarityClass;
+  if (read.itemRarityClass) {
+    if (!isRarity(read.itemRarityClass)) throw new UnsupportedFilter();
+    draft.itemRarityClass = read.itemRarityClass;
+  }
+  if (identity.identity) {
+    draft.itemType = identity.identity.itemType;
+    if (identity.identity.itemName) draft.itemName = identity.identity.itemName;
+  }
+  if (read.searchFilters) draft.searchFilters = read.searchFilters;
   return draft;
 }
 

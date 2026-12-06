@@ -223,6 +223,66 @@ pre {
   margin-top: 0;
 }
 
+.base-matches {
+  max-height: 16rem;
+  overflow: auto;
+  margin: 0.35rem 0 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.base-matches button {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  margin: 0.2rem 0;
+  text-align: left;
+}
+
+.base-matches button span {
+  color: var(--muted);
+  flex: 0 0 auto;
+}
+
+.craft-mods,
+.craft-paths {
+  max-height: 22rem;
+  overflow: auto;
+  margin: 0.5rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.craft-mod-groups {
+  max-height: 28rem;
+  overflow: auto;
+  margin: 0.5rem 0;
+}
+
+.craft-section h3 {
+  margin: 0.75rem 0 0.2rem;
+  font-size: 0.95rem;
+}
+
+.craft-section .craft-mods {
+  max-height: none;
+  overflow: visible;
+  margin: 0;
+}
+
+.craft-path {
+  margin: 0.35rem 0;
+  padding: 0.45rem 0.6rem;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.craft-path[data-best="true"] {
+  border-color: var(--gold);
+}
+
 .choice-score {
   color: var(--muted);
   font-variant-numeric: tabular-nums;
@@ -337,6 +397,32 @@ summary {
 
 .loadout-section a {
   color: var(--gold);
+}
+
+.rare-card label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.25rem 0;
+}
+
+.rare-card input[type="checkbox"],
+.rare-card input[type="radio"] {
+  width: auto;
+  display: inline-block;
+  margin: 0;
+}
+
+.rare-roll {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  align-items: center;
+}
+
+.rare-roll input[type="number"] {
+  width: 6rem;
+  margin-top: 0;
 }
 
 @media (min-width: 960px) {
