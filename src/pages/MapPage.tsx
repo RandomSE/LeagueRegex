@@ -4,9 +4,12 @@ import { loadAvoidModFile, searchAvoidMods } from "../domain/avoidMods";
 import { defaultLeagueId, loadCatalog, searchExplicitMods } from "../domain/catalog";
 import { rankMatches, type RankedMatch } from "../domain/fuzzyMatch";
 import { loadIncludeModFile, searchIncludeMods } from "../domain/includeMods";
+import { mapChoiceId, mapListings } from "../domain/mapItems";
+import { describeSearchFilters } from "../domain/mapSearchFilters";
 import { chaseCovensMods, dropDangerousMods } from "../domain/presets";
 import { parseScreenshotMods } from "../domain/screenshotLines";
 import { decodeSharePayload, encodeSharePayload } from "../domain/shareCodec";
+import { buildMapFilterBlock } from "../domain/mapFilterBlock";
 import { buildStashRegex, resolveStashRegex } from "../domain/stashRegex";
 import {
   buildTradeUrl,
@@ -24,6 +27,39 @@ import { recognizeImageText } from "../ocr";
 import { deleteGroup, loadGroups, loadLeague, saveGroup, saveLeague } from "../storage/groups";
 
 const catalog = loadCatalog();
+const mapChoices = mapListings();
+
+function mirroredOption(group: FilterGroup): string {
+  const option = group.searchFilters?.misc?.mirrored?.option;
+  return option === "true" || option === "false" ? option : "";
+}
+
+function withMirrored(group: FilterGroup, option: string): FilterGroup {
+  const misc = { ...(group.searchFilters?.misc ?? {}) };
+  if (option !== "true" && option !== "false") delete misc.mirrored;
+  else misc.mirrored = { option };
+  const searchFilters = { ...(group.searchFilters ?? {}) };
+  if (Object.keys(misc).length === 0) delete searchFilters.misc;
+  else searchFilters.misc = misc;
+  const next = { ...group };
+  if (Object.keys(searchFilters).length === 0) delete next.searchFilters;
+  else next.searchFilters = searchFilters;
+  return next;
+}
+
+function withMapChoice(group: FilterGroup, choiceId: string): FilterGroup {
+  const listing = mapChoices.find((choice) => mapChoiceId(choice.itemType, choice.itemName) === choiceId);
+  const next = { ...group };
+  if (!listing) {
+    delete next.itemType;
+    delete next.itemName;
+    return next;
+  }
+  next.itemType = listing.itemType;
+  if (listing.itemName) next.itemName = listing.itemName;
+  else delete next.itemName;
+  return next;
+}
 const avoidModFile = loadAvoidModFile();
 const includeModFile = loadIncludeModFile();
 const rarityOptions = new Set<string>(ITEM_RARITY_CLASSES);
@@ -67,6 +103,44 @@ function isFilterGroup(value: unknown): value is FilterGroup {
   ) {
     return false;
   }
+  if (group.searchFilters !== undefined && !isSearchFilters(group.searchFilters)) return false;
+  if (group.itemName !== undefined && typeof group.itemName !== "string") return false;
+  if (group.itemType !== undefined && !isItemType(group.itemType)) return false;
+  return true;
+}
+
+function isItemType(value: unknown): boolean {
+  if (typeof value === "string") return value.length > 0;
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const record = value as Record<string, unknown>;
+  return (
+    Object.keys(record).length === 2 &&
+    typeof record.option === "string" &&
+    record.option.length > 0 &&
+    typeof record.discriminator === "string" &&
+    record.discriminator.length > 0
+  );
+}
+
+const SEARCH_VALUE_KEYS = new Set(["min", "max", "option", "input"]);
+
+function isSearchValue(value: unknown): boolean {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
+    if (!SEARCH_VALUE_KEYS.has(key)) return false;
+    if ((key === "min" || key === "max") && typeof entry !== "number") return false;
+    if ((key === "option" || key === "input") && typeof entry !== "string") return false;
+  }
+  return true;
+}
+
+function isSearchFilters(value: unknown): boolean {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
+    if (key !== "map" && key !== "misc" && key !== "trade") return false;
+    if (typeof entry !== "object" || entry === null || Array.isArray(entry)) return false;
+    if (!Object.values(entry as Record<string, unknown>).every(isSearchValue)) return false;
+  }
   return true;
 }
 
@@ -80,7 +154,7 @@ function recovery(error: unknown): string {
   }
   if (error instanceof UnsupportedCategory) return "This app only imports category map.";
   if (error instanceof UnsupportedFilter) {
-    return "Remove filters other than corrupted maps, map floors, and rarity.";
+    return "Use a map from the map list, trade filters, map filters, and miscellaneous filters that can be on a map.";
   }
   if (error instanceof Error && error.name === "StashRegexParseError") {
     return "Paste a stash regex that starts with !(?:fragments).";
@@ -192,10 +266,20 @@ export function MapPage() {
     ? includeChoice
     : (includeResults[0]?.id ?? "");
   const tradeUrl = league.trim().length > 0 ? buildTradeUrl(group, league.trim()) : "";
+  const keptFromTrade = describeSearchFilters(group.searchFilters);
+  const selectedMap = group.itemType ? mapChoiceId(group.itemType, group.itemName) : "";
   const stash = useMemo(
     () => buildStashRegex(group.avoidModIds, catalog.explicitMods),
     [group.avoidModIds],
   );
+  const filterBlock = useMemo(() => {
+    const texts: string[] = [];
+    for (const id of group.avoidModIds) {
+      const text = catalog.explicitMods.find((mod) => mod.id === id)?.text;
+      if (text !== undefined) texts.push(text);
+    }
+    return buildMapFilterBlock(texts);
+  }, [group.avoidModIds]);
 
   function updateLeague(value: string) {
     setLeague(value);
@@ -263,14 +347,17 @@ export function MapPage() {
         includeModIds: parsed.draft.includeModIds,
       };
       if (parsed.draft.itemRarityClass) draft.itemRarityClass = parsed.draft.itemRarityClass;
+      if (parsed.draft.itemType) draft.itemType = parsed.draft.itemType;
+      if (parsed.draft.itemName) draft.itemName = parsed.draft.itemName;
+      if (parsed.draft.searchFilters) draft.searchFilters = parsed.draft.searchFilters;
       setGroup(draft);
       setSharedDraft(false);
       setBanner("");
-      setTradeMessage(
-        parsed.leagueSuggestion
-          ? `Parsed into a new draft. League suggestion: ${parsed.leagueSuggestion}.`
-          : "Parsed into a new draft.",
-      );
+      const kept = describeSearchFilters(parsed.draft.searchFilters);
+      const summary = parsed.leagueSuggestion
+        ? `Parsed into a new draft. League suggestion: ${parsed.leagueSuggestion}.`
+        : "Parsed into a new draft.";
+      setTradeMessage(kept.length > 0 ? `${summary} Kept from trade: ${kept}.` : summary);
     } catch (error) {
       setTradeMessage(errorLine(error));
     }
@@ -370,6 +457,15 @@ export function MapPage() {
     }
   }
 
+  async function copyFilterBlock() {
+    try {
+      await navigator.clipboard.writeText(filterBlock);
+      setCopyMessage("Copied the filter block.");
+    } catch {
+      setCopyMessage(filterBlock);
+    }
+  }
+
   async function copyShareLink() {
     const hash = await encodeSharePayload(group);
     const link = `${window.location.origin}${window.location.pathname}${window.location.search}${hash}`;
@@ -437,6 +533,9 @@ export function MapPage() {
         </label>
         <p className="readonly">Category Map.</p>
         <p className="readonly">Corrupted Yes.</p>
+        {keptFromTrade.length > 0 ? (
+          <p className="readonly">Kept from trade: {keptFromTrade}.</p>
+        ) : null}
         <label>
           Paste stash regex
           <textarea value={regexImport} onChange={(event) => setRegexImport(event.target.value)} />
@@ -473,6 +572,31 @@ export function MapPage() {
             </div>
           ))}
         </div>
+        <label>
+          Map
+          <select value={selectedMap} onChange={(event) => setGroup(withMapChoice(group, event.target.value))}>
+            <option value="">Any</option>
+            {mapChoices.map((choice) => {
+              const id = mapChoiceId(choice.itemType, choice.itemName);
+              return (
+                <option key={id} value={id}>
+                  {choice.label}
+                </option>
+              );
+            })}
+          </select>
+        </label>
+        <label>
+          Mirrored
+          <select
+            value={mirroredOption(group)}
+            onChange={(event) => setGroup(withMirrored(group, event.target.value))}
+          >
+            <option value="">Any</option>
+            <option value="true">Yes</option>
+            <option value="false">No</option>
+          </select>
+        </label>
         <label>
           Item rarity class
           <select
@@ -605,7 +729,7 @@ export function MapPage() {
           </button>
         )}
         <p className="note">
-          Export sets category Map, corrupted Yes, status Online, sort price ascending.
+          Export sets category Map, corrupted Yes, status Instant buyout, sort price ascending.
         </p>
         {showRegex ? (
           <>
@@ -617,6 +741,14 @@ export function MapPage() {
         ) : (
           <p>Add avoid mods to build a stash regex.</p>
         )}
+        <label>
+          Filter block
+          <textarea readOnly value={filterBlock} />
+        </label>
+        <button type="button" className="primary" onClick={() => void copyFilterBlock()}>
+          Copy
+        </button>
+        <p className="note">Paste this block above the first Show that matches maps.</p>
         <div
           className={stash.omittedIds.length > 0 ? "meter meter-danger" : "meter"}
           role="meter"

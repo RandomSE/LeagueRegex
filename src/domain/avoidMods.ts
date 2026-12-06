@@ -1,4 +1,4 @@
-import avoidModFile from "../data/avoid-mods.json";
+import avoidModFile from "../data/avoid-mods.json" with { type: "json" };
 import type { ExplicitMod } from "./catalog";
 
 /** poe.re paints mods below this score white, so they are not avoid mods. */
