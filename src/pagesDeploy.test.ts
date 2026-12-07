@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { githubPagesBase, githubPagesPobHint, publicAssetPath } from "./pagesBase";
+import { githubPagesBase, githubPagesPobHint, pobRequestUrl, publicAssetPath } from "./pagesBase";
 
 describe("GitHub Pages deploy", () => {
   it("uses the repository name as the project site base only for the pages build", () => {
@@ -42,6 +42,14 @@ describe("GitHub Pages deploy", () => {
     expect(githubPagesPobHint("randomse.github.io")).toMatch(/paste/i);
     expect(githubPagesPobHint("localhost")).toBeNull();
     expect(githubPagesPobHint("leagueregex.pages.dev")).toBeNull();
+    expect(githubPagesPobHint("randomse.github.io", "https://pob.example.workers.dev")).toBeNull();
+  });
+
+  it("calls the configured pob proxy and keeps the local path otherwise", () => {
+    expect(pobRequestUrl(undefined, "id=abc")).toBe("/api/pob?id=abc");
+    expect(pobRequestUrl("https://pob.example.workers.dev/", "id=abc")).toBe(
+      "https://pob.example.workers.dev/api/pob?id=abc",
+    );
   });
 
   it("resolves local OCR files under the pages base", () => {
