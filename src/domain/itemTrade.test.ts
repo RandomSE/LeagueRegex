@@ -49,6 +49,12 @@ describe("buildGemTradeUrl", () => {
     });
   });
 
+  it("uses the listing status the caller passes", () => {
+    const url = buildGemTradeUrl({ name: "Added Fire Damage", level: 18, quality: 20 }, "Test League", "available");
+    const query = queryOf(url) as { query: { status: { option: string } } };
+    expect(query.query.status).toEqual({ option: "available" });
+  });
+
   it("uses the official trade type for support gems", () => {
     const cases: Array<[string, string]> = [
       ["Pulverise", "Pulverise Support"],

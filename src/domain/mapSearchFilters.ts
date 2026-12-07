@@ -24,6 +24,7 @@ export const MAP_MISC_FILTER_IDS = [
   "tangled_item",
   "identified",
   "corrupted",
+  "twice_corrupted",
   "alternate_art",
   "mirrored",
   "scourge_tier",

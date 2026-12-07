@@ -5,6 +5,7 @@ import { matchItemStats, type ItemModLine, type ItemStatEntry, type ItemStatFilt
 import { normalizeModText } from "./normalize";
 import type { RareInfluence, RareRow } from "./pobBuild";
 import { rareLineTagIds, rareTagChecklist } from "./rareTags";
+import type { ListingStatus } from "./tradeQuery";
 
 type GemTrade = { name: string; level: number; quality: number };
 
@@ -15,9 +16,6 @@ type GemCatalogEntry = {
 };
 
 type GemTradeType = string | { option: string; discriminator: string };
-
-// Trade site labels "securable" as Instant buyout. "online" is In person.
-const INSTANT_BUYOUT = "securable" as const;
 
 const gems = gemCatalog as GemCatalogEntry[];
 
@@ -40,12 +38,16 @@ function resolveGemTradeType(name: string): GemTradeType {
   return name;
 }
 
-export function buildGemTradeUrl(gem: GemTrade, league: string): string {
+export function buildGemTradeUrl(
+  gem: GemTrade,
+  league: string,
+  listingStatus: ListingStatus = "securable",
+): string {
   const name = gem.name.trim();
   if (name.length === 0) return "";
   return tradeUrl(league, {
     query: {
-      status: { option: INSTANT_BUYOUT },
+      status: { option: listingStatus },
       type: resolveGemTradeType(name),
       stats: [{ type: "and", filters: [] }],
       filters: {
@@ -77,6 +79,7 @@ export function buildGearTradeUrl(
   item: GearTradeInput,
   league: string,
   catalog?: readonly ItemStatEntry[],
+  listingStatus: ListingStatus = "securable",
 ): string {
   const { filters } = matchItemStats(item.lines, catalog);
   if (item.kind === "unique") {
@@ -84,7 +87,7 @@ export function buildGearTradeUrl(
     if (trimmed.length === 0) return "";
     return tradeUrl(league, {
       query: {
-        status: { option: INSTANT_BUYOUT },
+        status: { option: listingStatus },
         name: trimmed,
         stats: [{ type: "and", filters }],
         filters: {
@@ -104,7 +107,7 @@ export function buildGearTradeUrl(
   if (item.kind === "flask") typeFilters.category = { option: "flask" };
   return tradeUrl(league, {
     query: {
-      status: { option: INSTANT_BUYOUT },
+      status: { option: listingStatus },
       stats: [{ type: "and", filters }],
       filters: {
         type_filters: {
@@ -116,12 +119,16 @@ export function buildGearTradeUrl(
   });
 }
 
-export function buildUniqueTradeUrl(name: string, league: string): string {
+export function buildUniqueTradeUrl(
+  name: string,
+  league: string,
+  listingStatus: ListingStatus = "securable",
+): string {
   const trimmed = name.trim();
   if (trimmed.length === 0) return "";
   return tradeUrl(league, {
     query: {
-      status: { option: INSTANT_BUYOUT },
+      status: { option: listingStatus },
       name: trimmed,
       stats: [{ type: "and", filters: [] }],
       filters: {
@@ -213,6 +220,7 @@ export function buildRareTradeUrl(
     catalog?: readonly ItemStatEntry[];
     filters?: readonly FilterSnapshotGroup[];
     rollCaps?: readonly RollCap[];
+    listingStatus?: ListingStatus;
   },
 ): RareTradeResult {
   const snapshot = options?.filters ?? checkedInFilters;
@@ -248,7 +256,7 @@ export function buildRareTradeUrl(
   return {
     url: tradeUrl(league, {
       query: {
-        status: { option: INSTANT_BUYOUT },
+        status: { option: options?.listingStatus ?? "securable" },
         type: row.base,
         stats: [{ type: "and", filters: statFilters }],
         filters: filterGroups,

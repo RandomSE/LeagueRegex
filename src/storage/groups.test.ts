@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { FilterGroup } from "../domain/tradeQuery";
-import { deleteGroup, loadGroups, loadLeague, saveGroup, saveLeague } from "./groups";
+import { deleteGroup, loadGroups, loadLeague, loadListingStatus, saveGroup, saveLeague, saveListingStatus } from "./groups";
 
 function memoryStorage(): Storage {
   const values = new Map<string, string>();
@@ -59,5 +59,13 @@ describe("groups storage", () => {
     expect(loadLeague()).toBe("Example");
     expect(localStorage.getItem("leagueregex.league.v1")).toBe("Example");
     expect(localStorage.getItem("leagueregex.groups.v1")).toBeNull();
+  });
+
+  it("stores the listing status and ignores a value the trade site does not use", () => {
+    expect(loadListingStatus()).toBeNull();
+    saveListingStatus("available");
+    expect(loadListingStatus()).toBe("available");
+    localStorage.setItem("leagueregex.listing-status.v1", "securable-nope");
+    expect(loadListingStatus()).toBeNull();
   });
 });

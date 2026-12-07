@@ -432,6 +432,7 @@ describe("parseTradeInput", () => {
         ilvl: { min: 80, max: 86 },
         searing_item: { option: "true" },
         tangled_item: { option: "false" },
+        twice_corrupted: { option: "true" },
       },
     };
     query.query.filters.trade_filters = {
@@ -457,6 +458,7 @@ describe("parseTradeInput", () => {
         ilvl: { min: 80, max: 86 },
         searing_item: { option: "true" },
         tangled_item: { option: "false" },
+        twice_corrupted: { option: "true" },
       },
       trade: {
         price: { option: "divine", max: 2 },
@@ -477,6 +479,7 @@ describe("parseTradeInput", () => {
       corrupted: { option: "true" },
       quality: { min: 20 },
       searing_item: { option: "true" },
+      twice_corrupted: { option: "true" },
     });
     expect(built.query.filters.trade_filters?.filters.price).toEqual({ option: "divine", max: 2 });
   });
@@ -514,7 +517,19 @@ describe("parseTradeInput", () => {
     expect(online.query.status).toEqual({ option: "online" });
     const anyStatus = buildTradeQuery({ ...emptyMods, listingStatus: "any" });
     expect(anyStatus.query.status).toEqual({ option: "any" });
+    const available = buildTradeQuery({ ...emptyMods, listingStatus: "available" });
+    expect(available.query.status).toEqual({ option: "available" });
     const parsed = await parseTradeInput(buildTradeUrl({ ...emptyMods, listingStatus: "online" }, "Standard"));
     expect(parsed.draft.listingStatus).toBe("online");
+    const both = await parseTradeInput(buildTradeUrl({ ...emptyMods, listingStatus: "available" }, "Standard"));
+    expect(both.draft.listingStatus).toBe("available");
+  });
+
+  it("keeps More Currency off the trade query", () => {
+    const query = buildTradeQuery({
+      ...emptyMods,
+      mapFloors: { map_bonus: { min: 80 }, more_currency: { min: 40 } },
+    });
+    expect(query.query.filters.map_filters?.filters).toEqual({ map_bonus: { min: 80 } });
   });
 });

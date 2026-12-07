@@ -24,15 +24,25 @@ npm run dev
 
 ## Loadouts
 
-The loadout page accepts a pobb.in link or raw Path of Building code. Each gem and unique row links to a Path of Exile trade search for that row. The league is the one saved on the map page. The page does not call pathofexile.com. `npm run dev` serves `/api/pob`. `functions/api/pob.ts` is the Pages function. On GitHub Pages, paste the Path of Building code. That host cannot fetch a pobb.in link. Crafting is its own page at `#/craft`.
+The loadout page accepts a pobb.in link or raw Path of Building code. Each gem and unique row links to a Path of Exile trade search for that row. The league is the one saved on the map page. Listing status is saved in this browser too: Instant buyout, In person, Instant buyout and in person, or Any. Map and loadout trade links both use it. Instant buyout stays the default. The page does not call pathofexile.com. `npm run dev` serves `/api/pob`. `functions/api/pob.ts` is the Pages function. On GitHub Pages, paste the Path of Building code. That host cannot fetch a pobb.in link. Crafting is its own page at `#/craft`. Home, map mods, loadouts, and crafting each load their own script.
 
 ## Snapshot
 
-Refreshes `src/data/leagues.json`, `src/data/filters.json`, `src/data/explicit-mods.json`, `src/data/gems.json`, and `src/data/maps.json` from the trade data API. It also writes `src/data/avoid-mods.json` from the public `data.poe.re` map list for the current 3.x patch, and `src/data/currency-prices.json` from poe.ninja chaos prices. The page does not fetch those sources while you use it. `.github/workflows/snapshot.yml` runs this weekly and when dispatched, then commits `src/data`.
+Refreshes `src/data/leagues.json`, `src/data/filters.json`, `src/data/explicit-mods.json`, `src/data/gems.json`, and `src/data/maps.json` from the trade data API. It also writes `src/data/avoid-mods.json` from the public `data.poe.re` map list for the current 3.x patch, and `src/data/currency-prices.json` from poe.ninja. Currency orbs use the stash overview (`chaosEquivalent`). Orbs that feed omits, including Chaos Orb, are filled from the exchange currency overview. Essences, fossils, resonators, delirium orbs, and threads use the exchange overview (`primaryValue`, in chaos). The craft planner prefills those prices and still lets you edit them. The page does not fetch those sources while you use it.
+
+`.github/workflows/snapshot.yml` runs this weekly and when dispatched. It tests and builds before committing `src/data`. A push from that token does not start the Pages workflow, so the same job deploys the tested `dist/` when the data changed.
 
 ```bash
 npm run snapshot
 ```
+
+## Map search
+
+Stash search uses Atlas Drops for the 3.30 line that replaced Item Quantity. The trade filter is `map_bonus`. Pack size and item rarity still search. More Currency, More Maps, and More Threads are extra stash minimums. The trade site has no filter for them, so they stay out of the trade URL. A saved Item Quantity minimum is read as Atlas Drops.
+
+Number patterns use character classes, alternation, and exact `{n}` counts, and they stop at 999. An open `{n,}` quantifier is not confirmed in the game's stash search. Rolled avoid mods can use `\d+` inside a short fragment instead of the whole line.
+
+When the avoid list does not fit in 250 characters, each string is its own search. Paste one, take the maps that stay lit, clear the box, then paste the next. Avoid and want share one string when the combination fits. Imported trade links can use the Twice Corrupted misc filter.
 
 ## Build
 

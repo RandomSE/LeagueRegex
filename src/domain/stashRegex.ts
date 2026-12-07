@@ -37,6 +37,12 @@ export function escapeRegexFragment(fragment: string): string {
 export function uniqueFragment(rawText: string, otherRawTexts: string[]): string {
   const others = otherRawTexts.map((text) => normalizeModText(text));
   const lower = rawText.toLowerCase();
+  const plain = shortestPlainFragment(lower, others);
+  if (plain !== null) return plain;
+  return shortestDigitFragment(lower, otherRawTexts);
+}
+
+function shortestPlainFragment(lower: string, others: string[]): string | null {
   for (let length = 4; length <= lower.length; length += 1) {
     const lastStart = lower.length - length;
     for (let start = 0; start <= lastStart; start += 1) {
@@ -48,7 +54,68 @@ export function uniqueFragment(rawText: string, otherRawTexts: string[]): string
       return escapeRegexFragment(candidate);
     }
   }
-  return fragmentOnRolledLine(lower);
+  return null;
+}
+
+// "#" is the roll. A slice that includes it becomes literal text with \d+ in the gap,
+// which is shorter than quoting the whole line when the words on either side are shared.
+function shortestDigitFragment(lower: string, otherRawTexts: string[]): string {
+  const fallback = fragmentOnRolledLine(lower);
+  const norms = otherRawTexts.map((text) => normalizeModText(text));
+  const rolled = otherRawTexts.map((text) => text.toLowerCase().replaceAll("#", "8"));
+  const self = lower.replaceAll("#", "8");
+  let best = fallback;
+  let bestLength = fallback.length;
+  for (let length = 4; length < lower.length; length += 1) {
+    if (length + 2 >= bestLength) break;
+    const lastStart = lower.length - length;
+    for (let start = 0; start <= lastStart; start += 1) {
+      const candidate = lower.slice(start, start + length);
+      if (!candidate.includes("#")) continue;
+      const normalized = normalizeModText(candidate);
+      if (normalized.length < 4) continue;
+      const fragment = digitFragment(candidate);
+      if (fragment.length >= bestLength) continue;
+      if (!digitFragmentIsUnique(fragment, normalized, self, norms, rolled)) continue;
+      best = fragment;
+      bestLength = fragment.length;
+    }
+  }
+  return best;
+}
+
+function digitFragment(slice: string): string {
+  return slice
+    .split("#")
+    .map((part) => escapeRegexFragment(part))
+    .join("\\d+");
+}
+
+function digitFragmentIsUnique(
+  fragment: string,
+  normalized: string,
+  selfRolled: string,
+  norms: readonly string[],
+  rolled: readonly string[],
+): boolean {
+  const words = normalized.split(" ").filter((word) => word.length >= 4);
+  let needle = "";
+  for (const word of words) {
+    if (word.length > needle.length) needle = word;
+  }
+  if (needle.length === 0) return false;
+  let expression: RegExp;
+  try {
+    expression = new RegExp(fragment, "i");
+  } catch {
+    return false;
+  }
+  if (!expression.test(selfRolled)) return false;
+  for (let index = 0; index < norms.length; index += 1) {
+    if (!(norms[index] ?? "").includes(needle)) continue;
+    if (expression.test(rolled[index] ?? "")) return false;
+  }
+  return true;
 }
 
 /** Whole line, used when every shorter slice is shared with another mod. */

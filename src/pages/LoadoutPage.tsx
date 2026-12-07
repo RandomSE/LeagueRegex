@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { defaultLeagueId, loadCatalog } from "../domain/catalog";
+import { isListingStatus, LISTING_STATUSES, type ListingStatus } from "../domain/tradeQuery";
+import { defaultLeagueId, loadLeagueIds } from "../domain/leagueList";
 import { githubPagesPobHint } from "../pagesBase";
 import { benchCraftEstimate, loadBenchCrafts, matchBenchCraft } from "../domain/benchCraft";
 import { craftedOutcomeTexts, craftingExpectedValue } from "../domain/craftValue";
@@ -22,13 +23,13 @@ import {
 } from "../domain/pobBuild";
 import { rareLineTagIds, rareTagChecklist } from "../domain/rareTags";
 import { formatRespecDiff, respecDiff } from "../domain/respecDiff";
-import { loadLeague } from "../storage/groups";
+import { loadLeague, loadListingStatus, saveListingStatus } from "../storage/groups";
 
 const FETCH_FAILED = "Fetch failed. Paste the build code into this field.";
 const BAD_LINK = "Bad link.";
 const BAD_CODE = "The code could not be decoded.";
 const EMPTY_SELECTION = "No socketed gems, flasks, jewels, rares, or unique items in this selection.";
-const catalog = loadCatalog();
+const leagueIds = loadLeagueIds();
 const benchCrafts = loadBenchCrafts();
 
 export function LoadoutPage() {
@@ -44,6 +45,8 @@ export function LoadoutPage() {
   const [craftCost, setCraftCost] = useState("");
   const [craftChance, setCraftChance] = useState("");
   const pagesHint = githubPagesPobHint(window.location.hostname);
+  const [listingStatus, setListingStatus] = useState<ListingStatus>(() => loadListingStatus() ?? "securable");
+  const listingLabel = LISTING_STATUSES.find((status) => status.id === listingStatus)?.label ?? "Instant buyout";
 
   const sections = useMemo(
     () => (xml.length > 0 ? extractPobSections(xml, skillSetId, itemSetId) : null),
@@ -72,7 +75,7 @@ export function LoadoutPage() {
   const craftEstimate = craftEstimateOf(craftCost, craftChance);
   const selected = build ? matchingLoadout(build.loadouts, specId, itemSetId, skillSetId) : null;
   const empty = sections !== null && sections.gems.length === 0 && gear.length === 0 && rares.length === 0;
-  const league = (loadLeague() ?? defaultLeagueId(catalog.leagueIds)).trim();
+  const league = (loadLeague() ?? defaultLeagueId(leagueIds)).trim();
 
   function applyBuild(decoded: string) {
     const parsed = parsePobBuild(decoded);
@@ -157,6 +160,24 @@ export function LoadoutPage() {
         {loading ? "Loading" : "Load"}
       </button>
       {message.length > 0 ? <p className="message">{message}</p> : null}
+      <label>
+        Listing status
+        <select
+          value={listingStatus}
+          onChange={(event) => {
+            const value = event.target.value;
+            if (!isListingStatus(value)) return;
+            setListingStatus(value);
+            saveListingStatus(value);
+          }}
+        >
+          {LISTING_STATUSES.map((status) => (
+            <option key={status.id} value={status.id}>
+              {status.label}
+            </option>
+          ))}
+        </select>
+      </label>
 
       {build ? (
         <div>
@@ -205,14 +226,18 @@ export function LoadoutPage() {
       ) : null}
 
       {empty ? <p>{EMPTY_SELECTION}</p> : null}
-      {sections && !empty ? <p className="note">Trade links search {league}.</p> : null}
+      {sections && !empty ? (
+        <p className="note">
+          Trade links search {league} ({listingLabel}).
+        </p>
+      ) : null}
       {sections?.gems.map((section, index) => (
         <section key={`${section.heading}:${index}`} className="loadout-section">
           <h2>{section.heading}</h2>
           <ul>
             {section.gems.map((gem, gemIndex) => (
               <li key={`${gem.name}:${gem.level}:${gemIndex}`}>
-                <TradeLink href={buildGemTradeUrl(gem, league)} text={gemLine(gem)} />
+                <TradeLink href={buildGemTradeUrl(gem, league, listingStatus)} text={gemLine(gem)} />
               </li>
             ))}
           </ul>
@@ -226,7 +251,7 @@ export function LoadoutPage() {
               const unmatched = matchItemStats(row.lines).unmatched;
               return (
                 <li key={`${row.slot}:${row.name}:${row.base}:${index}`}>
-                  <TradeLink href={buildGearTradeUrl(row, league)} text={gearLine(row)} />
+                  <TradeLink href={buildGearTradeUrl(row, league, undefined, listingStatus)} text={gearLine(row)} />
                   {unmatched.length > 0 ? <p className="note">Unmatched: {unmatched.join("; ")}</p> : null}
                 </li>
               );
@@ -242,6 +267,7 @@ export function LoadoutPage() {
               key={`${itemSetId}:${row.slot}:${row.name}:${row.base}:${row.lines.map((line) => line.text).join("|")}`}
               row={row}
               league={league}
+              listingStatus={listingStatus}
             />
           ))}
         </section>
@@ -346,7 +372,15 @@ function formatCraftNumber(value: number): string {
   return String(Math.round(value * 100) / 100);
 }
 
-function RareTradeCard({ row, league }: { row: RareRow; league: string }) {
+function RareTradeCard({
+  row,
+  league,
+  listingStatus,
+}: {
+  row: RareRow;
+  league: string;
+  listingStatus: ListingStatus;
+}) {
   const tags = rareTagChecklist(row.lines);
   const [checkedTagIds, setCheckedTagIds] = useState(() => tags.filter((tag) => tag.checked).map((tag) => tag.id));
   const [includedUntagged, setIncludedUntagged] = useState<number[]>([]);
@@ -362,7 +396,7 @@ function RareTradeCard({ row, league }: { row: RareRow; league: string }) {
     corrupted,
     mirrored,
   };
-  const trade = buildRareTradeUrl(row, league, selection);
+  const trade = buildRareTradeUrl(row, league, selection, { listingStatus });
 
   return (
     <div className="rare-card">
@@ -498,3 +532,5 @@ function TradeLink({ href, text }: { href: string; text: string }) {
     </a>
   );
 }
+
+export default LoadoutPage;

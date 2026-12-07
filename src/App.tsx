@@ -1,10 +1,18 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { HomePage } from "./pages/HomePage";
-import { LoadoutPage } from "./pages/LoadoutPage";
-import { MapPage } from "./pages/MapPage";
 import { routeFromHash, type RouteId } from "./router";
 
+const MapPage = lazy(() => import("./pages/MapPage"));
+const LoadoutPage = lazy(() => import("./pages/LoadoutPage"));
 const CraftPlanner = lazy(() => import("./pages/CraftPlanner"));
+
+function Loading({ label }: { label: string }) {
+  return (
+    <main className="loadout-page">
+      <p>Loading {label}.</p>
+    </main>
+  );
+}
 
 export function App() {
   const [route, setRoute] = useState<RouteId>(() => routeFromHash(window.location.hash));
@@ -17,11 +25,23 @@ export function App() {
     return () => window.removeEventListener("hashchange", onHashChange);
   }, []);
 
-  if (route === "map") return <MapPage />;
-  if (route === "loadout") return <LoadoutPage />;
+  if (route === "map") {
+    return (
+      <Suspense fallback={<Loading label="map mods" />}>
+        <MapPage />
+      </Suspense>
+    );
+  }
+  if (route === "loadout") {
+    return (
+      <Suspense fallback={<Loading label="loadouts" />}>
+        <LoadoutPage />
+      </Suspense>
+    );
+  }
   if (route === "craft") {
     return (
-      <Suspense fallback={<main className="loadout-page"><p>Loading crafting.</p></main>}>
+      <Suspense fallback={<Loading label="crafting" />}>
         <main className="loadout-page">
           <div className="title-row">
             <h1>Crafting</h1>

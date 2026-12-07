@@ -1,6 +1,8 @@
 import explicitMods from "../data/explicit-mods.json";
 import filters from "../data/filters.json";
-import leagues from "../data/leagues.json";
+import { defaultLeagueId, loadLeagueIds } from "./leagueList";
+
+export { defaultLeagueId };
 
 export type ExplicitMod = { id: string; text: string };
 
@@ -11,8 +13,6 @@ export type Catalog = {
   mapFloorFilters: MapFloorFilter[];
   explicitMods: ExplicitMod[];
 };
-
-const PERMANENT_LEAGUE_IDS = new Set(["Standard", "Hardcore", "Ruthless", "Hardcore Ruthless"]);
 
 type FilterDefinition = {
   id: string;
@@ -32,14 +32,10 @@ export function loadCatalog(): Catalog {
     .filter((filter) => isMinMaxFilter(filter))
     .map((filter) => ({ id: filter.id, text: filter.text }));
   return {
-    leagueIds: leagues.map((league) => league.id),
+    leagueIds: loadLeagueIds(),
     mapFloorFilters,
     explicitMods,
   };
-}
-
-export function defaultLeagueId(leagueIds: string[]): string {
-  return leagueIds.find((id) => !PERMANENT_LEAGUE_IDS.has(id)) ?? leagueIds[0] ?? "";
 }
 
 export function searchExplicitMods(mods: readonly ExplicitMod[], query: string): ExplicitMod[] {
