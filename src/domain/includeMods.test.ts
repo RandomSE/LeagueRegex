@@ -16,7 +16,7 @@ const expected = [
 ] as const;
 
 describe("include-mods file", () => {
-  it("lists the nine Covens suffixes in order and keeps them out of avoid-mods", () => {
+  it("lists the nine 3.30 rare-map suffixes in order and keeps them out of avoid-mods", () => {
     const file = JSON.parse(readFileSync(new URL("../data/include-mods.json", import.meta.url), "utf8")) as {
       source: string;
       patch: string;
