@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { selectAvoidMods } from "../src/domain/avoidMods.ts";
 import { isEquipmentClass, isJewelBase } from "../src/domain/craftPlan.ts";
 import { normalizeModText } from "../src/domain/normalize.ts";
+import { pricesFromNinja } from "../src/domain/currencyPrices.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const dataDirectory = path.join(root, "src", "data");
@@ -432,7 +433,7 @@ await writeFile(path.join(dataDirectory, "maps.json"), `${JSON.stringify(maps, n
 const poeReIndex = await fetchJson("https://data.poe.re/current.json");
 const patch = poeReIndex.current?.poe1?.patch;
 const commit = poeReIndex.current?.poe1?.commit;
-if (typeof patch !== "string" || !patch.startsWith("3.30") || typeof commit !== "string") {
+if (typeof patch !== "string" || !patch.startsWith("3.") || typeof commit !== "string") {
   console.error("https://data.poe.re/current.json", patch, commit);
   process.exit(1);
 }
@@ -456,7 +457,38 @@ await writeFile(
 const benchCraftCount = await writeBenchCrafts();
 const tradeExtras = await writeTradeExtras();
 const goldRespecCount = await writeGoldRespec();
+const PERMANENT_LEAGUES = new Set(["Standard", "Hardcore", "Ruthless", "Hardcore Ruthless"]);
+const currencyPriceCount = await writeCurrencyPrices();
 const itemStatCount = itemStats.reduce((sum, group) => sum + group.entries.length, 0);
 console.log(
-  `Wrote ${leagues.length} leagues, ${filterGroups.length} filter groups, ${explicitMods.length} explicit mods, ${itemStatCount} item stats, ${gems.length} gems, ${maps.length} maps, ${avoidMods.length} avoid mods, ${benchCraftCount} bench crafts, ${tradeExtras.ascendancy} ascendancy nodes, ${tradeExtras.caps} roll caps, ${goldRespecCount} gold respec prices.`,
+  `Wrote ${leagues.length} leagues, ${filterGroups.length} filter groups, ${explicitMods.length} explicit mods, ${itemStatCount} item stats, ${gems.length} gems, ${maps.length} maps, ${avoidMods.length} avoid mods, ${benchCraftCount} bench crafts, ${tradeExtras.ascendancy} ascendancy nodes, ${tradeExtras.caps} roll caps, ${goldRespecCount} gold respec prices, ${currencyPriceCount} poe.ninja currency prices.`,
 );
+
+async function writeCurrencyPrices() {
+  const league =
+    process.env.NINJA_LEAGUE ||
+    leagues.find((entry) => !PERMANENT_LEAGUES.has(entry.id))?.id ||
+    "Standard";
+  const payload = await fetchJson(
+    `https://poe.ninja/api/data/currencyoverview?league=${encodeURIComponent(league)}&type=Currency`,
+  );
+  const prices = pricesFromNinja(payload);
+  const count = Object.keys(prices).length;
+  if (count === 0) {
+    console.error("poe.ninja currencyoverview returned no prices", league);
+    process.exit(1);
+  }
+  await writeFile(
+    path.join(dataDirectory, "currency-prices.json"),
+    `${JSON.stringify(
+      {
+        source: "https://poe.ninja/api/data/currencyoverview",
+        league,
+        prices,
+      },
+      null,
+      2,
+    )}\n`,
+  );
+  return count;
+}

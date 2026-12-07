@@ -15,6 +15,9 @@ export function HomePage() {
           <button type="button" className="primary" onClick={() => openHash("#/loadout")}>
             Loadouts
           </button>
+          <button type="button" className="primary" onClick={() => openHash("#/craft")}>
+            Crafting
+          </button>
         </div>
         <p className="note">This tool is not affiliated with or endorsed by GGG.</p>
       </section>

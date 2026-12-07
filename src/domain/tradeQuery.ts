@@ -27,6 +27,7 @@ export type FilterGroup = {
   avoidModIds: string[];
   includeModIds: string[];
   searchFilters?: SearchFilters;
+  listingStatus?: ListingStatus;
 };
 
 export type TradeDraft = {
@@ -37,6 +38,7 @@ export type TradeDraft = {
   avoidModIds: string[];
   includeModIds: string[];
   searchFilters?: SearchFilters;
+  listingStatus?: ListingStatus;
 };
 
 type StatFilter = {
@@ -52,11 +54,23 @@ type StatGroup = {
 };
 
 // Trade site labels "securable" as Instant buyout. "online" is In person.
-const INSTANT_BUYOUT = "securable" as const;
+export const LISTING_STATUSES = [
+  { id: "securable", label: "Instant buyout" },
+  { id: "online", label: "In person" },
+  { id: "any", label: "Any" },
+] as const;
+
+export type ListingStatus = (typeof LISTING_STATUSES)[number]["id"];
+
+const DEFAULT_LISTING_STATUS: ListingStatus = "securable";
+
+export function isListingStatus(value: string): value is ListingStatus {
+  return LISTING_STATUSES.some((status) => status.id === value);
+}
 
 export type TradeQuery = {
   query: {
-    status: { option: typeof INSTANT_BUYOUT };
+    status: { option: ListingStatus };
     name?: string;
     type?: ItemTypeQuery;
     stats: StatGroup[];
@@ -184,7 +198,7 @@ export function buildTradeQuery(group: FilterGroup): TradeQuery {
 
   return {
     query: {
-      status: { option: INSTANT_BUYOUT },
+      status: { option: group.listingStatus ?? DEFAULT_LISTING_STATUS },
       ...(group.itemName ? { name: group.itemName } : {}),
       ...(group.itemType ? { type: group.itemType } : {}),
       stats,
@@ -265,6 +279,8 @@ function draftFromPayload(payload: unknown): TradeDraft {
     if (identity.identity.itemName) draft.itemName = identity.identity.itemName;
   }
   if (read.searchFilters) draft.searchFilters = read.searchFilters;
+  const status = isRecord(query.status) && typeof query.status.option === "string" ? query.status.option : "";
+  if (isListingStatus(status) && status !== DEFAULT_LISTING_STATUS) draft.listingStatus = status;
   return draft;
 }
 

@@ -11,10 +11,13 @@ import { parseScreenshotMods } from "../domain/screenshotLines";
 import { decodeSharePayload, encodeSharePayload } from "../domain/shareCodec";
 import { buildMapFilterBlock } from "../domain/mapFilterBlock";
 import { buildStashRegex, resolveStashRegex } from "../domain/stashRegex";
+import { buildWantSearch } from "../domain/wantPattern";
 import {
   buildTradeUrl,
   IdOnlyTradeLink,
+  isListingStatus,
   ITEM_RARITY_CLASSES,
+  LISTING_STATUSES,
   parseTradeInput,
   UnsupportedCategory,
   UnsupportedFilter,
@@ -106,6 +109,12 @@ function isFilterGroup(value: unknown): value is FilterGroup {
   if (group.searchFilters !== undefined && !isSearchFilters(group.searchFilters)) return false;
   if (group.itemName !== undefined && typeof group.itemName !== "string") return false;
   if (group.itemType !== undefined && !isItemType(group.itemType)) return false;
+  if (
+    group.listingStatus !== undefined &&
+    (typeof group.listingStatus !== "string" || !isListingStatus(group.listingStatus))
+  ) {
+    return false;
+  }
   return true;
 }
 
@@ -272,6 +281,10 @@ export function MapPage() {
     () => buildStashRegex(group.avoidModIds, catalog.explicitMods),
     [group.avoidModIds],
   );
+  const wantSearch = useMemo(() => buildWantSearch(group.mapFloors), [group.mapFloors]);
+  const listingLabel =
+    LISTING_STATUSES.find((status) => status.id === (group.listingStatus ?? "securable"))?.label ??
+    "Instant buyout";
   const filterBlock = useMemo(() => {
     const texts: string[] = [];
     for (const id of group.avoidModIds) {
@@ -350,6 +363,7 @@ export function MapPage() {
       if (parsed.draft.itemType) draft.itemType = parsed.draft.itemType;
       if (parsed.draft.itemName) draft.itemName = parsed.draft.itemName;
       if (parsed.draft.searchFilters) draft.searchFilters = parsed.draft.searchFilters;
+      if (parsed.draft.listingStatus) draft.listingStatus = parsed.draft.listingStatus;
       setGroup(draft);
       setSharedDraft(false);
       setBanner("");
@@ -530,6 +544,23 @@ export function MapPage() {
             value={group.name}
             onChange={(event) => setGroup({ ...group, name: event.target.value })}
           />
+        </label>
+        <label>
+          Listing status
+          <select
+            value={group.listingStatus ?? "securable"}
+            onChange={(event) => {
+              const value = event.target.value;
+              if (!isListingStatus(value)) return;
+              setGroup({ ...group, listingStatus: value });
+            }}
+          >
+            {LISTING_STATUSES.map((status) => (
+              <option key={status.id} value={status.id}>
+                {status.label}
+              </option>
+            ))}
+          </select>
         </label>
         <p className="readonly">Category Map.</p>
         <p className="readonly">Corrupted Yes.</p>
@@ -729,18 +760,28 @@ export function MapPage() {
           </button>
         )}
         <p className="note">
-          Export sets category Map, corrupted Yes, status Instant buyout, sort price ascending.
+          Export sets category Map, corrupted Yes, status {listingLabel}, sort price ascending.
         </p>
         {showRegex ? (
           <>
-            <p>Stash regex to paste</p>
-            <pre>{stash.fitted}</pre>
+            {stash.strings.map((pattern, index) => (
+              <div key={`${index}-${pattern}`}>
+                <p>{stash.strings.length > 1 ? `Stash regex ${index + 1}` : "Stash regex to paste"}</p>
+                <pre>{pattern}</pre>
+              </div>
+            ))}
             <p>Full stash regex</p>
             <pre>{stash.full}</pre>
           </>
         ) : (
           <p>Add avoid mods to build a stash regex.</p>
         )}
+        {wantSearch.map((pattern, index) => (
+          <div key={`${index}-${pattern}`}>
+            <p>{wantSearch.length > 1 ? `Want search ${index + 1}` : "Want search"}</p>
+            <pre>{pattern}</pre>
+          </div>
+        ))}
         <label>
           Filter block
           <textarea readOnly value={filterBlock} />

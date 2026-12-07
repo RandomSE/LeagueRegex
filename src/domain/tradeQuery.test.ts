@@ -507,4 +507,14 @@ describe("parseTradeInput", () => {
     currency.query.filters.trade_filters = { filters: { price: { option: "exalt" } } };
     await expect(parseTradeInput(JSON.stringify(currency))).rejects.toThrow(UnsupportedFilter);
   });
+
+  it("writes the chosen listing status and reads it back from the trade url", async () => {
+    expect(buildTradeQuery(emptyMods).query.status).toEqual({ option: "securable" });
+    const online = buildTradeQuery({ ...emptyMods, listingStatus: "online" });
+    expect(online.query.status).toEqual({ option: "online" });
+    const anyStatus = buildTradeQuery({ ...emptyMods, listingStatus: "any" });
+    expect(anyStatus.query.status).toEqual({ option: "any" });
+    const parsed = await parseTradeInput(buildTradeUrl({ ...emptyMods, listingStatus: "online" }, "Standard"));
+    expect(parsed.draft.listingStatus).toBe("online");
+  });
 });

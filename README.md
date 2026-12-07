@@ -24,11 +24,11 @@ npm run dev
 
 ## Loadouts
 
-The loadout page accepts a pobb.in link. Each gem and unique row links to a Path of Exile trade search for that row. The league is the one saved on the map page. The page does not call pathofexile.com. `npm run dev` serves `/api/pob`. `functions/api/pob.ts` is the Pages function.
+The loadout page accepts a pobb.in link or raw Path of Building code. Each gem and unique row links to a Path of Exile trade search for that row. The league is the one saved on the map page. The page does not call pathofexile.com. `npm run dev` serves `/api/pob`. `functions/api/pob.ts` is the Pages function. On GitHub Pages, paste the Path of Building code. That host cannot fetch a pobb.in link. Crafting is its own page at `#/craft`.
 
 ## Snapshot
 
-Refreshes `src/data/leagues.json`, `src/data/filters.json`, `src/data/explicit-mods.json`, `src/data/gems.json`, and `src/data/maps.json` from the trade data API. It also writes `src/data/avoid-mods.json` from the public `data.poe.re` map list for patch 3.30. The page does not fetch either source.
+Refreshes `src/data/leagues.json`, `src/data/filters.json`, `src/data/explicit-mods.json`, `src/data/gems.json`, and `src/data/maps.json` from the trade data API. It also writes `src/data/avoid-mods.json` from the public `data.poe.re` map list for the current 3.x patch, and `src/data/currency-prices.json` from poe.ninja chaos prices. The page does not fetch those sources while you use it. `.github/workflows/snapshot.yml` runs this weekly and when dispatched, then commits `src/data`.
 
 ```bash
 npm run snapshot

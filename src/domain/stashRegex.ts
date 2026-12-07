@@ -7,6 +7,7 @@ export type StashRegexResult = {
   full: string;
   fitted: string;
   omittedIds: string[];
+  strings: string[];
 };
 
 export type StashRegexResolution = {
@@ -28,58 +29,114 @@ export function escapeRegexFragment(fragment: string): string {
   return fragment.replace(METACHARACTERS, "\\$&");
 }
 
-export function uniqueFragment(normalizedText: string, otherNormalizedTexts: string[]): string {
-  for (let length = 4; length <= normalizedText.length; length += 1) {
-    const lastStart = normalizedText.length - length;
+/**
+ * Shortest slice of the mod line that no other mod shares.
+ * "#" is a roll placeholder, so a slice that contains it is not on the item.
+ * Uniqueness ignores rolls and punctuation; the returned slice does not.
+ */
+export function uniqueFragment(rawText: string, otherRawTexts: string[]): string {
+  const others = otherRawTexts.map((text) => normalizeModText(text));
+  const lower = rawText.toLowerCase();
+  for (let length = 4; length <= lower.length; length += 1) {
+    const lastStart = lower.length - length;
     for (let start = 0; start <= lastStart; start += 1) {
-      const candidate = normalizedText.slice(start, start + length);
-      const contained = otherNormalizedTexts.some((other) => other.includes(candidate));
-      if (!contained) return escapeRegexFragment(candidate);
+      const candidate = lower.slice(start, start + length);
+      if (candidate.includes("#")) continue;
+      const normalized = normalizeModText(candidate);
+      if (normalized.length < 4) continue;
+      if (others.some((other) => other.includes(normalized))) continue;
+      return escapeRegexFragment(candidate);
     }
   }
-  return escapeRegexFragment(normalizedText);
+  return fragmentOnRolledLine(lower);
+}
+
+/** Whole line, used when every shorter slice is shared with another mod. */
+function fragmentOnRolledLine(rawLower: string): string {
+  const normalized = normalizeModText(rawLower);
+  const rolled = rawLower.replaceAll("#", "0");
+  if (normalized.length >= 4 && rolled.includes(normalized)) return escapeRegexFragment(normalized);
+  return rawLower
+    .split("#")
+    .map((part) => escapeRegexFragment(part))
+    .join("\\d+");
 }
 
 function wrapFragments(fragments: string[]): string {
   if (fragments.length === 0) return "";
-  return `!(?:${fragments.join("|")})`;
+  const body = `!(?:${fragments.join("|")})`;
+  if (!/\s/.test(body)) return body;
+  return `"${body.replaceAll('"', '\\"')}"`;
+}
+
+type PackedPiece = { fragment: string; ids: string[] };
+
+function fragmentHits(fragment: string, rawText: string): boolean {
+  return new RegExp(fragment, "i").test(rawText.replaceAll("#", "8"));
+}
+
+function packPieces(pieces: PackedPiece[]): { strings: string[]; omittedIds: string[] } {
+  const strings: string[] = [];
+  const omittedIds: string[] = [];
+  let current: string[] = [];
+  for (const piece of pieces) {
+    const next = wrapFragments([...current, piece.fragment]);
+    if (current.length > 0 && next.length <= STASH_LIMIT) {
+      current.push(piece.fragment);
+      continue;
+    }
+    if (current.length > 0) {
+      strings.push(wrapFragments(current));
+      current = [];
+    }
+    const alone = wrapFragments([piece.fragment]);
+    if (alone.length > STASH_LIMIT) {
+      omittedIds.push(...piece.ids);
+      continue;
+    }
+    current = [piece.fragment];
+  }
+  if (current.length > 0) strings.push(wrapFragments(current));
+  return { strings, omittedIds };
 }
 
 export function buildStashRegex(avoidModIds: string[], catalog: CatalogMod[]): StashRegexResult {
-  const normalizedCatalog = catalog.map((mod) => ({
-    id: mod.id,
-    normalized: normalizeModText(mod.text),
-  }));
-  const fragments: string[] = [];
-  const ids: string[] = [];
+  const avoidSet = new Set(avoidModIds);
+  const safeTexts = catalog.filter((mod) => !avoidSet.has(mod.id)).map((mod) => mod.text);
+  // The same stat id can list a map wording and a later atlas wording. The avoid list uses the first.
+  const byId = new Map<string, CatalogMod>();
+  for (const mod of catalog) {
+    if (!byId.has(mod.id)) byId.set(mod.id, mod);
+  }
+  const pieces: PackedPiece[] = [];
+  const covered = new Set<string>();
 
   for (const id of avoidModIds) {
-    const index = normalizedCatalog.findIndex((mod) => mod.id === id);
-    if (index < 0) continue;
-    const others = normalizedCatalog
-      .filter((_, otherIndex) => otherIndex !== index)
-      .map((mod) => mod.normalized);
-    fragments.push(uniqueFragment(normalizedCatalog[index]?.normalized ?? "", others));
-    ids.push(id);
-  }
-
-  if (fragments.length === 0) return { full: "", fitted: "", omittedIds: [] };
-
-  const kept: string[] = [];
-  let omittedIds: string[] = [];
-  for (let index = 0; index < fragments.length; index += 1) {
-    const candidate = wrapFragments([...kept, fragments[index] ?? ""]);
-    if (candidate.length > STASH_LIMIT) {
-      omittedIds = ids.slice(index);
-      break;
+    if (covered.has(id)) continue;
+    const mod = byId.get(id);
+    if (!mod) continue;
+    const fragment = uniqueFragment(mod.text, safeTexts);
+    const ids = [id];
+    covered.add(id);
+    for (const otherId of avoidModIds) {
+      if (covered.has(otherId)) continue;
+      const other = byId.get(otherId);
+      if (!other || !fragmentHits(fragment, other.text)) continue;
+      ids.push(otherId);
+      covered.add(otherId);
     }
-    kept.push(fragments[index] ?? "");
+    pieces.push({ fragment, ids });
   }
 
+  if (pieces.length === 0) return { full: "", fitted: "", omittedIds: [], strings: [] };
+
+  const packed = packPieces(pieces);
+  const full = wrapFragments(pieces.map((piece) => piece.fragment));
   return {
-    full: wrapFragments(fragments),
-    fitted: wrapFragments(kept),
-    omittedIds,
+    full,
+    fitted: packed.strings[0] ?? "",
+    omittedIds: packed.omittedIds,
+    strings: packed.strings,
   };
 }
 
@@ -109,7 +166,7 @@ function unescapeRegexFragment(fragment: string): string {
 }
 
 export function parseStashRegex(text: string): string[] {
-  const match = /^!\(\?:([\s\S]*)\)$/.exec(text.trim());
+  const match = /^!\(\?:([\s\S]*)\)$/.exec(stripOneQuotePair(text));
   if (!match) throw new StashRegexParseError();
   return splitAlternatives(match[1] ?? "").map(unescapeRegexFragment);
 }

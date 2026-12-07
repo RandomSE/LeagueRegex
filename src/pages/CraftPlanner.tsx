@@ -29,6 +29,7 @@ import {
   planCraftPaths,
   type PlanSelection,
 } from "../domain/craftPaths";
+import { currencyPriceLeague, loadCurrencyPrices } from "../domain/currencyPrices";
 
 const bases = loadCraftBases();
 const mods = loadCraftMods();
@@ -53,7 +54,8 @@ export function CraftPlanner() {
   const [ignoredImplicits, setIgnoredImplicits] = useState<string[]>([]);
   const [unmatched, setUnmatched] = useState<string[]>([]);
   const [blockMessage, setBlockMessage] = useState("");
-  const [prices, setPrices] = useState<Record<string, string>>({});
+  const [prices, setPrices] = useState(loadCurrencyPrices);
+  const priceLeague = currencyPriceLeague();
 
   const itemLevel = Number(itemLevelText);
   const base = bases.find((item) => item.id === baseId) ?? null;
@@ -472,9 +474,12 @@ export function CraftPlanner() {
       {priced.best.missingPrices.length > 0 ? (
         <p className="note">Missing prices: {priced.best.missingPrices.join(", ")}.</p>
       ) : null}
+      {priceLeague.length > 0 ? (
+        <p className="note">Chaos prices from poe.ninja for {priceLeague}.</p>
+      ) : null}
       <p className="note">
-        The exact path alters the rarest mod first. A miss restarts from the normal base. Prices are typed here. Nothing
-        is converted into chaos, and harvest is not estimated.
+        The exact path alters the rarest mod first. A miss restarts from the normal base. Each price is that currency
+        in chaos. poe.ninja fills these when a snapshot is present. Harvest is not estimated.
       </p>
     </section>
   );
@@ -500,3 +505,5 @@ function formatCraftPercent(chance: number): string {
   const scale = percent >= 1 ? 100 : 10000;
   return `${Math.round(percent * scale) / scale}%`;
 }
+
+export default CraftPlanner;
