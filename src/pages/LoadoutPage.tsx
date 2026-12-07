@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { isListingStatus, LISTING_STATUSES, type ListingStatus } from "../domain/tradeQuery";
 import { defaultLeagueId, loadLeagueIds } from "../domain/leagueList";
-import { githubPagesPobHint } from "../pagesBase";
+import { configuredPobProxy, githubPagesPobHint, pobRequestUrl } from "../pagesBase";
 import { benchCraftEstimate, loadBenchCrafts, matchBenchCraft } from "../domain/benchCraft";
 import { craftedOutcomeTexts, craftingExpectedValue } from "../domain/craftValue";
 import { buildGearTradeUrl, buildGemTradeUrl, buildRareTradeUrl, rollCapFor, type RareTradeSelection } from "../domain/itemTrade";
@@ -44,7 +44,8 @@ export function LoadoutPage() {
   const [skillSetId, setSkillSetId] = useState("");
   const [craftCost, setCraftCost] = useState("");
   const [craftChance, setCraftChance] = useState("");
-  const pagesHint = githubPagesPobHint(window.location.hostname);
+  const pobProxy = configuredPobProxy();
+  const pagesHint = githubPagesPobHint(window.location.hostname, pobProxy);
   const [listingStatus, setListingStatus] = useState<ListingStatus>(() => loadListingStatus() ?? "securable");
   const listingLabel = LISTING_STATUSES.find((status) => status.id === listingStatus)?.label ?? "Instant buyout";
 
@@ -107,7 +108,7 @@ export function LoadoutPage() {
     if (ref.user) params.set("user", ref.user);
     setLoading(true);
     try {
-      const response = await fetch(`/api/pob?${params.toString()}`);
+      const response = await fetch(pobRequestUrl(pobProxy, params.toString()));
       if (!response.ok) {
         setMessage(FETCH_FAILED);
         return;

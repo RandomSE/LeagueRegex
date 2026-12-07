@@ -24,7 +24,21 @@ npm run dev
 
 ## Loadouts
 
-The loadout page accepts a pobb.in link or raw Path of Building code. Each gem and unique row links to a Path of Exile trade search for that row. The league is the one saved on the map page. Listing status is saved in this browser too: Instant buyout, In person, Instant buyout and in person, or Any. Map and loadout trade links both use it. Instant buyout stays the default. The page does not call pathofexile.com. `npm run dev` serves `/api/pob`. `functions/api/pob.ts` is the Pages function. On GitHub Pages, paste the Path of Building code. That host cannot fetch a pobb.in link. Crafting is its own page at `#/craft`. Home, map mods, loadouts, and crafting each load their own script.
+The loadout page accepts a pobb.in link or raw Path of Building code. Each gem and unique row links to a Path of Exile trade search for that row. The league is the one saved on the map page. Listing status is saved in this browser too: Instant buyout, In person, Instant buyout and in person, or Any. Map and loadout trade links both use it. Instant buyout stays the default. The page does not call pathofexile.com. `npm run dev` serves `/api/pob`. `functions/api/pob.ts` is the same handler for Cloudflare Pages. Pasting the Path of Building code always works. Crafting is its own page at `#/craft`. Home, map mods, loadouts, and crafting each load their own script.
+
+GitHub Pages cannot call pobb.in. `worker/pob.ts` is a Cloudflare Worker that fetches the raw build and only answers the site's origins (`https://randomse.github.io`, localhost, and any extra origins in `ALLOWED_ORIGINS`). Build the static site with the worker URL:
+
+```bash
+VITE_POB_API_URL=https://leagueregex-pob.<account>.workers.dev npm run build
+```
+
+Deploy the worker yourself when you want it live. This repo does not deploy it:
+
+```bash
+npx wrangler deploy
+```
+
+`wrangler.toml` names the script `leagueregex-pob` and serves `GET /api/pob`. Until that URL is set at build time, GitHub Pages still asks you to paste the build code.
 
 ## Snapshot
 
