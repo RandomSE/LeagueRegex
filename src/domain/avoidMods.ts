@@ -65,6 +65,19 @@ function rememberElementalThorns(
   byId.set(companion.id, { id: companion.id, text: companion.text, scary });
 }
 
+export function tradeIdsForPoeToken(
+  rawText: string,
+  tradeId: string | undefined,
+  catalog: readonly ExplicitMod[],
+): string[] {
+  const ids: string[] = [];
+  if (tradeId !== undefined && catalog.some((mod) => mod.id === tradeId)) ids.push(tradeId);
+  if (!rawText.toLowerCase().includes("elemental thorns")) return ids;
+  const companion = catalog.find((mod) => mod.text.toLowerCase().includes("elemental thorns"));
+  if (companion && !ids.includes(companion.id)) ids.push(companion.id);
+  return ids;
+}
+
 export function searchAvoidMods(mods: readonly AvoidMod[], query: string): AvoidMod[] {
   const needle = query.trim().toLowerCase();
   if (needle.length === 0) return [...mods];

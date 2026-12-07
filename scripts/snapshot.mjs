@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { selectAvoidMods } from "../src/domain/avoidMods.ts";
+import { selectAvoidMods, tradeIdsForPoeToken } from "../src/domain/avoidMods.ts";
 import { isEquipmentClass, isJewelBase } from "../src/domain/craftPlan.ts";
 import { normalizeModText } from "../src/domain/normalize.ts";
 import { pricesFromExchange, pricesFromNinja } from "../src/domain/currencyPrices.ts";
@@ -243,6 +243,13 @@ if (process.argv.includes("--gold-only")) {
   process.exit(0);
 }
 
+if (process.argv.includes("--map-ids-only")) {
+  const explicitMods = JSON.parse(await readFile(path.join(dataDirectory, "explicit-mods.json"), "utf8"));
+  const count = await writePoeReIds(explicitMods);
+  console.log(`Wrote ${count} poe.re map ids.`);
+  process.exit(0);
+}
+
 if (process.argv.includes("--prices-only")) {
   const leagueFile = JSON.parse(await readFile(path.join(dataDirectory, "leagues.json"), "utf8"));
   const league =
@@ -467,6 +474,7 @@ await writeFile(
   path.join(dataDirectory, "avoid-mods.json"),
   `${JSON.stringify({ source: "https://data.poe.re", patch, mods: avoidMods }, null, 2)}\n`,
 );
+await writePoeReIdFile(patch, mapmods.tokens, tradeIds, explicitMods);
 
 const benchCraftCount = await writeBenchCrafts();
 const tradeExtras = await writeTradeExtras();
@@ -478,6 +486,47 @@ const itemStatCount = itemStats.reduce((sum, group) => sum + group.entries.lengt
 console.log(
   `Wrote ${leagues.length} leagues, ${filterGroups.length} filter groups, ${explicitMods.length} explicit mods, ${itemStatCount} item stats, ${gems.length} gems, ${maps.length} maps, ${avoidMods.length} avoid mods, ${benchCraftCount} bench crafts, ${tradeExtras.ascendancy} ascendancy nodes, ${tradeExtras.caps} roll caps, ${goldRespecCount} gold respec prices, ${currencyPriceCount} poe.ninja currency prices.`,
 );
+
+async function writePoeReIds(explicitMods) {
+  const poeReIndex = await fetchJson("https://data.poe.re/current.json");
+  const patch = poeReIndex.current?.poe1?.patch;
+  const commit = poeReIndex.current?.poe1?.commit;
+  if (typeof patch !== "string" || !patch.startsWith("3.") || typeof commit !== "string") {
+    console.error("https://data.poe.re/current.json", patch, commit);
+    process.exit(1);
+  }
+  const generatedBase = `https://data.poe.re/generated/poe1/${encodeURIComponent(patch)}`;
+  const mapmods = await fetchJson(
+    `${generatedBase}/mapmods/Generated.Map.ENGLISH.min.json?v=${encodeURIComponent(commit)}`,
+  );
+  const tradeIds = await fetchJson(
+    `${generatedBase}/trade-ids/Generated.TradeIds.Map.min.json?v=${encodeURIComponent(commit)}`,
+  );
+  if (!Array.isArray(mapmods.tokens) || tradeIds === null || typeof tradeIds !== "object") {
+    console.error("https://data.poe.re/generated/poe1 map mod payload");
+    process.exit(1);
+  }
+  return writePoeReIdFile(patch, mapmods.tokens, tradeIds, explicitMods);
+}
+
+async function writePoeReIdFile(patch, tokens, tradeIds, explicitMods) {
+  const mapped = {};
+  for (const token of tokens) {
+    if (!token || typeof token.id !== "number" || typeof token.rawText !== "string") continue;
+    const tradeId = tradeIds[String(token.id)];
+    const ids = tradeIdsForPoeToken(token.rawText, typeof tradeId === "string" ? tradeId : undefined, explicitMods);
+    if (ids.length > 0) mapped[String(token.id)] = ids;
+  }
+  const keys = Object.keys(mapped).sort((left, right) => Number(left) - Number(right));
+  const ordered = {};
+  for (const key of keys) ordered[key] = mapped[key];
+  await mkdir(dataDirectory, { recursive: true });
+  await writeFile(
+    path.join(dataDirectory, "poe-re-ids.json"),
+    `${JSON.stringify({ source: "https://data.poe.re", patch, tradeIds: ordered }, null, 2)}\n`,
+  );
+  return keys.length;
+}
 
 function exchangeOverviewUrl(league, type) {
   return `https://poe.ninja/poe1/api/economy/exchange/current/overview?league=${encodeURIComponent(league)}&type=${encodeURIComponent(type)}`;

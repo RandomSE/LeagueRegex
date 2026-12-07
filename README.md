@@ -48,6 +48,10 @@ Drop the dangerous mods includes Physical Thorns and Elemental Thorns. The nine 
 
 Share copies a `#g=` link for the current group. After one online visit, the production build's service worker keeps the page available offline. The manifest scope is relative, so it follows `/` locally and `/LeagueRegex/` on GitHub Pages.
 
+## PoB Codes avoid lists
+
+pob.codes sends harmful map mods to poe.re with a link like `import-pob-codes?data={"excludeIds":[-1430865583]}`. Paste that link, or the JSON, into PoB Codes avoid list. `excludeIds` are poe.re mod ids. `src/data/poe-re-ids.json` maps them to trade stat ids, and the group's avoid list, stash regex, and trade search update together. A packed thorns id also avoids Elemental Thorns.
+
 ## Build
 
 ```bash
