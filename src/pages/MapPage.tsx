@@ -6,7 +6,7 @@ import { rankMatches, type RankedMatch } from "../domain/fuzzyMatch";
 import { loadIncludeModFile, searchIncludeMods } from "../domain/includeMods";
 import { mapChoiceId, mapListings } from "../domain/mapItems";
 import { describeSearchFilters } from "../domain/mapSearchFilters";
-import { chaseCovensMods, dropDangerousMods } from "../domain/presets";
+import { chaseRareMapSuffixes, dropDangerousMods, withTwiceCorruptedRare } from "../domain/presets";
 import { parseScreenshotMods } from "../domain/screenshotLines";
 import { decodeSharePayload, encodeSharePayload } from "../domain/shareCodec";
 import { buildMapFilterBlock } from "../domain/mapFilterBlock";
@@ -412,14 +412,18 @@ export function MapPage() {
     }));
   }
 
-  function applyCovensPreset() {
+  function applyRareSuffixPreset() {
     setGroup((current) => ({
       ...current,
-      includeModIds: chaseCovensMods(
+      includeModIds: chaseRareMapSuffixes(
         current.includeModIds,
         includeModFile.mods.map((mod) => mod.id),
       ),
     }));
+  }
+
+  function applyTwiceCorruptedPreset() {
+    setGroup((current) => withTwiceCorruptedRare(current));
   }
 
   function addSelected(choices: Choice[], list: "avoidModIds" | "includeModIds") {
@@ -493,9 +497,9 @@ export function MapPage() {
   async function copyShareLink() {
     const hash = await encodeSharePayload(group);
     const link = `${window.location.origin}${window.location.pathname}${window.location.search}${hash}`;
-    setCopyMessage(link);
     try {
       await navigator.clipboard.writeText(link);
+      setCopyMessage("Copied the share link.");
     } catch {
       setCopyMessage(link);
     }
@@ -528,10 +532,18 @@ export function MapPage() {
           <button type="button" className="primary" onClick={applyDangerousPreset}>
             Drop the dangerous mods
           </button>
-          <button type="button" className="primary" onClick={applyCovensPreset}>
-            Chase Covens content
+          <button type="button" className="primary" onClick={applyRareSuffixPreset}>
+            3.30 rare-map suffixes
+          </button>
+          <button type="button" onClick={applyTwiceCorruptedPreset}>
+            Twice corrupted rare (8–9 mods)
           </button>
         </div>
+        <p className="note">
+          A Vaal Orb adds 2 explicit mods, up to 9, instead of rerolling the map to 8 mods. The trade site has no
+          filter for how many mods a map has, so the twice-corrupted preset searches rare twice-corrupted maps and
+          does not separate 8 mods from 9.
+        </p>
       </div>
       {banner.length > 0 ? <p className="banner">{banner}</p> : null}
 
@@ -846,7 +858,7 @@ export function MapPage() {
         ) : null}
         {stash.omittedIds.length === 0 && stash.fitted.length > 0 ? <p>Nothing omitted.</p> : null}
         <button type="button" onClick={() => void copyShareLink()}>
-          Copy share link
+          Share
         </button>
         {copyMessage.length > 0 ? <p>{copyMessage}</p> : null}
       </aside>

@@ -68,5 +68,26 @@ describe("avoid-mods snapshot", () => {
     }
     expect(file.mods.some((mod) => mod.text.toLowerCase().includes("leech"))).toBe(true);
     expect(file.mods.some((mod) => mod.text.toLowerCase().includes("mirage"))).toBe(false);
+    expect(file.mods.some((mod) => mod.text.includes("Elemental Thorns"))).toBe(true);
+    expect(file.mods.some((mod) => mod.text.includes("Physical Thorns"))).toBe(true);
+  });
+
+  it("keeps elemental thorns when poe.re packs it onto the physical thorns token", () => {
+    const mods = selectAvoidMods(
+      [
+        {
+          id: 9,
+          rawText:
+            "Rare Monsters have Physical Thorns reflecting 1500 Physical Damage|Rare Monsters have Elemental Thorns reflecting 2500 Elemental Damage",
+          options: { scary: 1001 },
+        },
+      ],
+      { "9": "explicit.stat_physical" },
+      [
+        { id: "explicit.stat_physical", text: "Rare Monsters have Physical Thorns reflecting # Physical Damage" },
+        { id: "explicit.stat_elemental", text: "Rare Monsters have Elemental Thorns reflecting # Elemental Damage" },
+      ],
+    );
+    expect(mods.map((mod) => mod.id)).toEqual(["explicit.stat_elemental", "explicit.stat_physical"]);
   });
 });

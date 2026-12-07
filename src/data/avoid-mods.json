@@ -178,6 +178,11 @@
       "scary": 1001
     },
     {
+      "id": "explicit.stat_3938822425",
+      "text": "Rare Monsters have Elemental Thorns reflecting # Elemental Damage",
+      "scary": 1001
+    },
+    {
       "id": "explicit.stat_3278889477",
       "text": "Rare Monsters have Physical Thorns reflecting # Physical Damage",
       "scary": 1001

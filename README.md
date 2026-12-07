@@ -44,6 +44,10 @@ Number patterns use character classes, alternation, and exact `{n}` counts, and 
 
 When the avoid list does not fit in 250 characters, each string is its own search. Paste one, take the maps that stay lit, clear the box, then paste the next. Avoid and want share one string when the combination fits. Imported trade links can use the Twice Corrupted misc filter.
 
+Drop the dangerous mods includes Physical Thorns and Elemental Thorns. The nine rare-only map suffixes from 3.30 are the "3.30 rare-map suffixes" preset. Twice corrupted rare (8–9 mods) sets rarity to rare and Twice Corrupted to yes. A Vaal Orb adds 2 explicit mods, up to 9. The trade site has no mod-count filter, so that preset does not separate 8 mods from 9.
+
+Share copies a `#g=` link for the current group. After one online visit, the production build's service worker keeps the page available offline. The manifest scope is relative, so it follows `/` locally and `/LeagueRegex/` on GitHub Pages.
+
 ## Build
 
 ```bash

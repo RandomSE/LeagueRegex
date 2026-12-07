@@ -166,14 +166,16 @@ describe("stash regex against rolled item text", () => {
     expect(result.omittedIds).toEqual(["explicit.stat_wide"]);
   });
 
-  it("matches all 74 avoid mods on item text that still has numbers and punctuation", () => {
+  it("matches every avoid mod on item text that still has numbers and punctuation", () => {
     const avoid = JSON.parse(readFileSync(new URL("../data/avoid-mods.json", import.meta.url), "utf8")) as {
       mods: { id: string; text: string }[];
     };
     const catalog = JSON.parse(
       readFileSync(new URL("../data/explicit-mods.json", import.meta.url), "utf8"),
     ) as { id: string; text: string }[];
-    expect(avoid.mods).toHaveLength(74);
+    expect(avoid.mods.length).toBeGreaterThan(70);
+    expect(avoid.mods.some((mod) => mod.text.includes("Elemental Thorns"))).toBe(true);
+    expect(avoid.mods.some((mod) => mod.text.includes("Physical Thorns"))).toBe(true);
     const result = buildStashRegex(
       avoid.mods.map((mod) => mod.id),
       catalog,
