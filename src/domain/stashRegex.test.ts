@@ -10,6 +10,17 @@ describe("uniqueFragment", () => {
   it("picks the shortest fragment that is unique only after length 4, earliest start", () => {
     expect(uniqueFragment("aaaaaaa", ["aaaa"])).toBe("aaaaa");
   });
+
+  it("uses a digit wildcard when the words on either side of the roll are shared", () => {
+    const text = "prefix uniqueleft # uniqueright suffix";
+    const fragment = uniqueFragment(text, ["prefix uniqueleft", "uniqueright suffix", "prefix uniqueleft suffix"]);
+    expect(fragment).toContain("\\d+");
+    expect(fragment.length).toBeLessThan(text.length);
+    expect(new RegExp(fragment, "i").test("prefix uniqueleft 40 uniqueright suffix")).toBe(true);
+    expect(new RegExp(fragment, "i").test("prefix uniqueleft suffix")).toBe(false);
+    expect(new RegExp(fragment, "i").test("prefix uniqueleft")).toBe(false);
+    expect(new RegExp(fragment, "i").test("uniqueright suffix")).toBe(false);
+  });
 });
 
 describe("buildStashRegex", () => {

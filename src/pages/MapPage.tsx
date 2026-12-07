@@ -11,7 +11,7 @@ import { parseScreenshotMods } from "../domain/screenshotLines";
 import { decodeSharePayload, encodeSharePayload } from "../domain/shareCodec";
 import { buildMapFilterBlock } from "../domain/mapFilterBlock";
 import { buildStashRegex, resolveStashRegex } from "../domain/stashRegex";
-import { buildWantSearch } from "../domain/wantPattern";
+import { assembleStashSearches, buildWantSearch, STASH_ONLY_FLOORS } from "../domain/wantPattern";
 import {
   buildTradeUrl,
   IdOnlyTradeLink,
@@ -27,7 +27,7 @@ import {
   type ItemRarityClass,
 } from "../domain/tradeQuery";
 import { recognizeImageText } from "../ocr";
-import { deleteGroup, loadGroups, loadLeague, saveGroup, saveLeague } from "../storage/groups";
+import { deleteGroup, loadGroups, loadLeague, loadListingStatus, saveGroup, saveLeague, saveListingStatus } from "../storage/groups";
 
 const catalog = loadCatalog();
 const mapChoices = mapListings();
@@ -76,12 +76,14 @@ type Choice = {
 };
 
 function blankGroup(): FilterGroup {
+  const listingStatus = loadListingStatus();
   return {
     id: crypto.randomUUID(),
     name: "",
     mapFloors: {},
     avoidModIds: [],
     includeModIds: [],
+    ...(listingStatus ? { listingStatus } : {}),
   };
 }
 
@@ -282,6 +284,11 @@ export function MapPage() {
     [group.avoidModIds],
   );
   const wantSearch = useMemo(() => buildWantSearch(group.mapFloors), [group.mapFloors]);
+  const stashSearches = useMemo(
+    () => assembleStashSearches(stash.strings, wantSearch),
+    [stash.strings, wantSearch],
+  );
+  const pasteLength = stashSearches.reduce((max, line) => Math.max(max, line.length), 0);
   const listingLabel =
     LISTING_STATUSES.find((status) => status.id === (group.listingStatus ?? "securable"))?.label ??
     "Instant buyout";
@@ -363,7 +370,10 @@ export function MapPage() {
       if (parsed.draft.itemType) draft.itemType = parsed.draft.itemType;
       if (parsed.draft.itemName) draft.itemName = parsed.draft.itemName;
       if (parsed.draft.searchFilters) draft.searchFilters = parsed.draft.searchFilters;
-      if (parsed.draft.listingStatus) draft.listingStatus = parsed.draft.listingStatus;
+      if (parsed.draft.listingStatus) {
+        draft.listingStatus = parsed.draft.listingStatus;
+        saveListingStatus(parsed.draft.listingStatus);
+      }
       setGroup(draft);
       setSharedDraft(false);
       setBanner("");
@@ -500,8 +510,7 @@ export function MapPage() {
     setChoices(choices.map((choice) => (choice.key === key ? { ...choice, ...patch } : choice)));
   }
 
-  const meterWidth = Math.min(100, (stash.fitted.length / 250) * 100);
-  const showRegex = stash.fitted.length > 0 || stash.omittedIds.length > 0;
+  const meterWidth = Math.min(100, (pasteLength / 250) * 100);
 
   return (
     <main>
@@ -552,6 +561,7 @@ export function MapPage() {
             onChange={(event) => {
               const value = event.target.value;
               if (!isListingStatus(value)) return;
+              saveListingStatus(value);
               setGroup({ ...group, listingStatus: value });
             }}
           >
@@ -602,7 +612,23 @@ export function MapPage() {
               </label>
             </div>
           ))}
+          {STASH_ONLY_FLOORS.map((filter) => (
+            <div key={filter.id}>
+              <label>
+                {filter.text} min
+                <input
+                  type="number"
+                  value={group.mapFloors[filter.id]?.min ?? ""}
+                  onChange={(event) => updateFloor(filter.id, "min", event.target.value)}
+                />
+              </label>
+            </div>
+          ))}
         </div>
+        <p className="note">
+          Atlas Drops is the 3.30 map line that replaced Item Quantity. More Currency, More Maps, and More Threads
+          are stash-search lines. The trade site has no filter for them.
+        </p>
         <label>
           Map
           <select value={selectedMap} onChange={(event) => setGroup(withMapChoice(group, event.target.value))}>
@@ -762,26 +788,31 @@ export function MapPage() {
         <p className="note">
           Export sets category Map, corrupted Yes, status {listingLabel}, sort price ascending.
         </p>
-        {showRegex ? (
+        {stashSearches.length > 0 ? (
           <>
-            {stash.strings.map((pattern, index) => (
+            {stashSearches.map((pattern, index) => (
               <div key={`${index}-${pattern}`}>
-                <p>{stash.strings.length > 1 ? `Stash regex ${index + 1}` : "Stash regex to paste"}</p>
+                <p>{stashSearches.length > 1 ? `Stash search ${index + 1}` : "Stash search"}</p>
                 <pre>{pattern}</pre>
               </div>
             ))}
-            <p>Full stash regex</p>
-            <pre>{stash.full}</pre>
+            {stashSearches.length > 1 ? (
+              <p className="note">
+                Paste one string at a time. The game keeps a single search box, so the next paste replaces the
+                previous search. Take the maps that stay lit, clear the box, then paste the next string.
+              </p>
+            ) : null}
+            {stash.full.length > 250 ? (
+              <>
+                <p>Full stash regex</p>
+                <pre>{stash.full}</pre>
+                <p className="note">The full regex is over 250 characters, so the game will not accept it in one paste.</p>
+              </>
+            ) : null}
           </>
         ) : (
-          <p>Add avoid mods to build a stash regex.</p>
+          <p>Add avoid mods or a minimum to build a stash search.</p>
         )}
-        {wantSearch.map((pattern, index) => (
-          <div key={`${index}-${pattern}`}>
-            <p>{wantSearch.length > 1 ? `Want search ${index + 1}` : "Want search"}</p>
-            <pre>{pattern}</pre>
-          </div>
-        ))}
         <label>
           Filter block
           <textarea readOnly value={filterBlock} />
@@ -796,12 +827,12 @@ export function MapPage() {
           aria-label="Stash regex length"
           aria-valuemin={0}
           aria-valuemax={250}
-          aria-valuenow={stash.fitted.length}
+          aria-valuenow={pasteLength}
         >
           <span className="meter-fill" style={{ width: `${meterWidth}%` }} />
         </div>
         <p>
-          {stash.fitted.length} / 250
+          {pasteLength} / 250
         </p>
         {stash.omittedIds.length > 0 ? (
           <>
@@ -850,7 +881,9 @@ export function MapPage() {
               <button
                 type="button"
                 onClick={() => {
-                  setGroup(saved);
+                  const status = saved.listingStatus ?? loadListingStatus();
+                  if (status) saveListingStatus(status);
+                  setGroup(status ? { ...saved, listingStatus: status } : saved);
                   setSharedDraft(false);
                   setBanner("");
                 }}
@@ -992,3 +1025,5 @@ function ChoiceList({
     </div>
   );
 }
+
+export default MapPage;

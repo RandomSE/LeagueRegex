@@ -1,10 +1,13 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { selectAvoidMods } from "../src/domain/avoidMods.ts";
 import { isEquipmentClass, isJewelBase } from "../src/domain/craftPlan.ts";
 import { normalizeModText } from "../src/domain/normalize.ts";
-import { pricesFromNinja } from "../src/domain/currencyPrices.ts";
+import { pricesFromExchange, pricesFromNinja } from "../src/domain/currencyPrices.ts";
+
+const PERMANENT_LEAGUES = new Set(["Standard", "Hardcore", "Ruthless", "Hardcore Ruthless"]);
+const EXCHANGE_PRICE_TYPES = ["Currency", "Essence", "Fossil", "Resonator", "DeliriumOrb", "Thread"];
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const dataDirectory = path.join(root, "src", "data");
@@ -240,6 +243,17 @@ if (process.argv.includes("--gold-only")) {
   process.exit(0);
 }
 
+if (process.argv.includes("--prices-only")) {
+  const leagueFile = JSON.parse(await readFile(path.join(dataDirectory, "leagues.json"), "utf8"));
+  const league =
+    process.env.NINJA_LEAGUE ||
+    leagueFile.find((entry) => entry && !PERMANENT_LEAGUES.has(entry.id))?.id ||
+    "Standard";
+  const count = await writeCurrencyPrices(league);
+  console.log(`Wrote ${count} poe.ninja currency prices.`);
+  process.exit(0);
+}
+
 async function writeGoldRespec() {
   const lua = await fetchText(
     "https://raw.githubusercontent.com/PathOfBuildingCommunity/PathOfBuilding/dev/src/Data/Misc.lua",
@@ -457,34 +471,43 @@ await writeFile(
 const benchCraftCount = await writeBenchCrafts();
 const tradeExtras = await writeTradeExtras();
 const goldRespecCount = await writeGoldRespec();
-const PERMANENT_LEAGUES = new Set(["Standard", "Hardcore", "Ruthless", "Hardcore Ruthless"]);
-const currencyPriceCount = await writeCurrencyPrices();
+const currencyLeague =
+  process.env.NINJA_LEAGUE || leagues.find((entry) => !PERMANENT_LEAGUES.has(entry.id))?.id || "Standard";
+const currencyPriceCount = await writeCurrencyPrices(currencyLeague);
 const itemStatCount = itemStats.reduce((sum, group) => sum + group.entries.length, 0);
 console.log(
   `Wrote ${leagues.length} leagues, ${filterGroups.length} filter groups, ${explicitMods.length} explicit mods, ${itemStatCount} item stats, ${gems.length} gems, ${maps.length} maps, ${avoidMods.length} avoid mods, ${benchCraftCount} bench crafts, ${tradeExtras.ascendancy} ascendancy nodes, ${tradeExtras.caps} roll caps, ${goldRespecCount} gold respec prices, ${currencyPriceCount} poe.ninja currency prices.`,
 );
 
-async function writeCurrencyPrices() {
-  const league =
-    process.env.NINJA_LEAGUE ||
-    leagues.find((entry) => !PERMANENT_LEAGUES.has(entry.id))?.id ||
-    "Standard";
-  const payload = await fetchJson(
-    `https://poe.ninja/api/data/currencyoverview?league=${encodeURIComponent(league)}&type=Currency`,
-  );
-  const prices = pricesFromNinja(payload);
-  const count = Object.keys(prices).length;
+function exchangeOverviewUrl(league, type) {
+  return `https://poe.ninja/poe1/api/economy/exchange/current/overview?league=${encodeURIComponent(league)}&type=${encodeURIComponent(type)}`;
+}
+
+// Stash chaosEquivalent is the currency price when poe.ninja lists the orb.
+// The exchange currency overview fills orbs the stash feed omits (Chaos Orb, Orb of Augmentation).
+// Essences, fossils, resonators, delirium orbs, and threads use exchange primaryValue.
+async function writeCurrencyPrices(league) {
+  const prices = {};
+  for (const type of EXCHANGE_PRICE_TYPES) {
+    Object.assign(prices, pricesFromExchange(await fetchJson(exchangeOverviewUrl(league, type))));
+  }
+  const stashUrl = `https://poe.ninja/poe1/api/economy/stash/current/currency/overview?league=${encodeURIComponent(league)}&type=Currency`;
+  Object.assign(prices, pricesFromNinja(await fetchJson(stashUrl)));
+  if (!(typeof prices["Chaos Orb"] === "number" && prices["Chaos Orb"] > 0)) prices["Chaos Orb"] = 1;
+  const sorted = Object.fromEntries(Object.entries(prices).sort((left, right) => left[0].localeCompare(right[0])));
+  const count = Object.keys(sorted).length;
   if (count === 0) {
-    console.error("poe.ninja currencyoverview returned no prices", league);
+    console.error("poe.ninja returned no prices", league);
     process.exit(1);
   }
+  await mkdir(dataDirectory, { recursive: true });
   await writeFile(
     path.join(dataDirectory, "currency-prices.json"),
     `${JSON.stringify(
       {
-        source: "https://poe.ninja/api/data/currencyoverview",
+        source: "https://poe.ninja/poe1/api/economy",
         league,
-        prices,
+        prices: sorted,
       },
       null,
       2,

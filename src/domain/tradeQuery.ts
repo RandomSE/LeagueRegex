@@ -1,5 +1,6 @@
 import { readMapIdentity, type ItemTypeQuery } from "./mapItems";
 import { readMapSearchFilters, type SearchFilterValue, type SearchFilters } from "./mapSearchFilters";
+import { isStashOnlyFloor } from "./wantPattern";
 
 export type { ItemTypeQuery } from "./mapItems";
 export type { SearchFilterValue, SearchFilters } from "./mapSearchFilters";
@@ -53,10 +54,12 @@ type StatGroup = {
   disabled: false;
 };
 
-// Trade site labels "securable" as Instant buyout. "online" is In person.
+// Trade site labels "securable" as Instant buyout, "online" as In person,
+// and "available" as Instant buyout and in person.
 export const LISTING_STATUSES = [
   { id: "securable", label: "Instant buyout" },
   { id: "online", label: "In person" },
+  { id: "available", label: "Instant buyout and in person" },
   { id: "any", label: "Any" },
 ] as const;
 
@@ -142,6 +145,7 @@ function cloneFilter(value: SearchFilterValue): SearchFilterValue {
 function numericFloors(mapFloors: Record<string, Range>): Record<string, SearchFilterValue> | undefined {
   const filters: Record<string, SearchFilterValue> = {};
   for (const [id, range] of Object.entries(mapFloors)) {
+    if (isStashOnlyFloor(id)) continue;
     const bound: SearchFilterValue = {};
     if (typeof range?.min === "number") bound.min = range.min;
     if (typeof range?.max === "number") bound.max = range.max;
