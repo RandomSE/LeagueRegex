@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { imageFileFromClipboard } from "../clipboardImage";
 import { loadAvoidModFile, searchAvoidMods } from "../domain/avoidMods";
+import { avoidIdsFromExcludeIds, readPobCodesImport } from "../domain/pobCodesImport";
+import poeReIds from "../data/poe-re-ids.json";
 import { defaultLeagueId, loadCatalog, searchExplicitMods } from "../domain/catalog";
 import { rankMatches, type RankedMatch } from "../domain/fuzzyMatch";
 import { loadIncludeModFile, searchIncludeMods } from "../domain/includeMods";
@@ -209,6 +211,8 @@ export function MapPage() {
   const [modQuery, setModQuery] = useState("");
   const [tradeImport, setTradeImport] = useState("");
   const [tradeMessage, setTradeMessage] = useState("");
+  const [pobCodesImport, setPobCodesImport] = useState("");
+  const [pobCodesMessage, setPobCodesMessage] = useState("");
   const [regexImport, setRegexImport] = useState("");
   const [regexMessage, setRegexMessage] = useState("");
   const [ocrAvoid, setOcrAvoid] = useState<Choice[]>([]);
@@ -420,6 +424,27 @@ export function MapPage() {
         includeModFile.mods.map((mod) => mod.id),
       ),
     }));
+  }
+
+  function importPobCodes() {
+    const parsed = readPobCodesImport(pobCodesImport);
+    if (!parsed) {
+      setPobCodesMessage("Paste a PoB Codes link, or JSON with excludeIds.");
+      return;
+    }
+    const resolved = avoidIdsFromExcludeIds(parsed.excludeIds, poeReIds.tradeIds);
+    if (resolved.ids.length === 0) {
+      setPobCodesMessage("None of those modifiers are in the trade catalog.");
+      return;
+    }
+    setGroup((current) => ({
+      ...current,
+      name: current.name.trim().length > 0 ? current.name : parsed.name,
+      avoidModIds: resolved.ids,
+    }));
+    const missed =
+      resolved.unmatched.length > 0 ? ` Unmatched: ${resolved.unmatched.length}.` : "";
+    setPobCodesMessage(`Avoid list set to ${resolved.ids.length} mods.${missed}`);
   }
 
   function applyTwiceCorruptedPreset() {
@@ -912,6 +937,19 @@ export function MapPage() {
 
       <section className="import-panel">
         <h2>Import</h2>
+        <h3>PoB Codes avoid list</h3>
+        <label>
+          pob.codes link or excludeIds JSON
+          <textarea value={pobCodesImport} onChange={(event) => setPobCodesImport(event.target.value)} />
+        </label>
+        <button type="button" className="primary" onClick={importPobCodes}>
+          Use these avoid mods
+        </button>
+        {pobCodesMessage.length > 0 ? <p className="message">{pobCodesMessage}</p> : null}
+        <p className="note">
+          Paste a pob.codes link such as import-pob-codes?data={"{"}"excludeIds":[...]{"}"}. The avoid list, stash
+          regex, and trade search update together.
+        </p>
         <h3>Import trade</h3>
         <label>
           Trade URL or query JSON
